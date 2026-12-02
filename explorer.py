@@ -62,7 +62,9 @@ def _map_renderer(markup, styles, script):
     )
 
 
-DEFAULTS={'query':'','map_year':2026,'year_scope':'자료 기록연도','strict_model':False,'country_choice':'','maker_choice':'','selected_codes':None,'selected_feature':None,'selected_region':'','selected_vehicle':None,'page_number':1,'all_country_labels':False}
+ANNUAL_SCOPE = '선택 연도 전체 자료'
+
+DEFAULTS={'query':'','map_year':2026,'year_scope':ANNUAL_SCOPE,'strict_model':False,'country_choice':'','maker_choice':'','selected_codes':None,'selected_feature':None,'selected_region':'','selected_vehicle':None,'page_number':1,'all_country_labels':False}
 
 def query_changed():st.session_state.page_number=1;st.session_state.selected_vehicle=None
 
@@ -72,7 +74,7 @@ def year_changed():
 
 def filters_changed():st.session_state.page_number=1
 
-def show_recorded_year():st.session_state.update(year_scope='자료 기록연도',page_number=1)
+def show_annual_records():st.session_state.update(year_scope=ANNUAL_SCOPE,page_number=1)
 
 def clear_country():st.session_state.country_choice='';st.session_state.selected_codes=None;st.session_state.selected_feature=None;st.session_state.selected_region='';st.session_state.maker_choice='';st.session_state.page_number=1
 
@@ -90,6 +92,11 @@ def map_selection_changed(catalog):
 def show():
     for key, default in DEFAULTS.items():
         st.session_state.setdefault(key, st.session_state.get("explorer_settings", {}).get(key, default))
+    if not st.session_state.get('annual_scope_initialized'):
+        if st.session_state.year_scope in ('선택 연도', '판매 확인 연도', '자료 기록연도'):
+            st.session_state.year_scope = ANNUAL_SCOPE
+            st.session_state.page_number = 1
+        st.session_state.annual_scope_initialized = True
     st.session_state.explorer_settings = {key: st.session_state[key] for key in DEFAULTS}
     catalog = _catalog_runtime(_catalog_deployment_revision())
 
@@ -175,6 +182,13 @@ def show():
      except (ValueError,OSError,json.JSONDecodeError):detail={};st.warning('상세 자료 연결 정보를 확인해야 합니다.')
      for market, evidence, url in detail.get('calendar_evidence',()):
       st.caption(market+' · '+evidence)
+     linked_sale_id=st.session_state.get('selected_annual_sale')
+     if linked_sale_id:
+      linked_sale=catalog.vehicle(linked_sale_id)
+      if linked_sale and linked_sale.get('scope')=='sale':
+       with st.expander(f"{linked_sale['year']}년 모델 판매 근거"):
+        for url in sorted({item['url'] for item in linked_sale['_items'] if item['url'].startswith('https://')}):
+         st.link_button('판매 원자료 보기',url)
      if detail.get('origin_note_ko'):st.caption(detail['origin_note_ko'])
      if detail.get('linked_original_count',0)>1:st.caption(f"원자료 {detail['linked_original_count']:,}건의 제원을 연결한 차량입니다.")
      photo_tab,history_tab,spec_tab=st.tabs(['사진','역사','제원'])
@@ -276,16 +290,21 @@ def show():
      with year_col:st.select_slider('세계지도 연도',options=years,key='map_year',format_func=lambda y:f'{y}년',on_change=year_changed)
      with labels_col:st.checkbox('모든 국가명',key='all_country_labels')
      query=st.session_state.query;year=st.session_state.map_year;scope=st.session_state.year_scope;strict=st.session_state.strict_model
-     scopes=['판매 확인 연도','판매 확인 전체 연도','제조사 출시 기록','자료 기록연도','전체 차량 자료','연도 미확인']
+     scopes=[ANNUAL_SCOPE,'판매 확인 연도','판매 확인 전체 연도','제조사 출시 기록','자료 기록연도','전체 차량 자료','연도 미확인']
      if scope not in scopes:
-      scope={'선택 연도':'판매 확인 연도','전체 연도':'전체 차량 자료'}.get(scope,scopes[0])
+      scope={'선택 연도':ANNUAL_SCOPE,'전체 연도':'전체 차량 자료'}.get(scope,scopes[0])
       st.session_state.year_scope=scope
+     combined_scope=scope==ANNUAL_SCOPE
      sale_scope='sale' if scope.startswith('판매 확인') else 'release' if scope=='제조사 출시 기록' else ''
      search_year=None if scope in ('판매 확인 전체 연도','전체 차량 자료','연도 미확인') else year
      unknown=scope=='연도 미확인'
      if st.session_state.country_choice!='@map':st.session_state.selected_codes=[st.session_state.country_choice] if st.session_state.country_choice else None
-     counts=(catalog.sales_country_counts(query,search_year,sale_scope) if sale_scope
-             else catalog.country_counts(query,search_year,strict,unknown))
+     if combined_scope:
+      counts=catalog.annual_country_counts(query,year,strict)
+     elif sale_scope:
+      counts=catalog.sales_country_counts(query,search_year,sale_scope)
+     else:
+      counts=catalog.country_counts(query,search_year,strict,unknown)
      fc=catalog.map_for_year(year)
      # Inline v2 component: data enters through JSON, never by HTML string interpolation.
      map_renderer = _map_renderer(
@@ -298,9 +317,11 @@ def show():
      st.caption(f"지도 경계: {fc.get('boundary_year',year)}년"+(' 참고 자료' if fc.get('boundary_year',year)!=year else '')+' · 목록: '+(f'{year}년 · {scope}' if search_year is not None else scope)+' · 국가명은 확대하거나 가리켜 확인할 수 있습니다.')
      a,b,c,d=st.columns([1.2,1.4,1.7,1.3])
      with a:st.selectbox('검색 연도 범위',scopes,key='year_scope',on_change=filters_changed)
+     if combined_scope:
+      st.caption('선택 연도의 차량 기록과 판매 자료를 함께 보여 줍니다. 판매 근거가 있는 카드는 판매 표시가 붙습니다.')
      if sale_scope=='sale':
       st.caption('판매 근거가 연결된 제조사와 차량만 표시됩니다.')
-      st.button('지도 연도의 차량 기록 보기',on_click=show_recorded_year)
+      st.button('선택 연도 전체 자료 보기',on_click=show_annual_records)
      country_values=['']+sorted(counts,key=catalog.country_name)
      if st.session_state.country_choice=='@map':country_values.insert(1,'@map')
      if st.session_state.country_choice not in country_values:country_values.append(st.session_state.country_choice)
@@ -308,17 +329,24 @@ def show():
       choice=st.selectbox('제조사 국적',country_values,format_func=lambda code,region=st.session_state.selected_region:'모든 국가' if not code else ('지도 선택 · '+region if code=='@map' else catalog.country_name(code)),key='country_choice',on_change=filters_changed)
      countries=tuple(st.session_state.selected_codes or []) if choice=='@map' else (choice,) if choice else None
      if choice!='@map':st.session_state.selected_codes=list(countries) if countries else None
-     options=(catalog.sales_maker_options(query,search_year,countries,sale_scope) if sale_scope else
-              catalog.maker_options(query,search_year,countries,strict,unknown))
+     if combined_scope:
+      options=catalog.annual_maker_options(query,year,countries,strict)
+     elif sale_scope:
+      options=catalog.sales_maker_options(query,search_year,countries,sale_scope)
+     else:
+      options=catalog.maker_options(query,search_year,countries,strict,unknown)
      names={row['maker_key']:row['name_ko'] for row in options};names['']='모든 제조사'
      if st.session_state.maker_choice not in names:st.session_state.maker_choice=''
      with c:st.selectbox('제조사',list(names),format_func=lambda key:names[key],key='maker_choice',on_change=filters_changed)
      if not sale_scope:
       with d:st.checkbox('확인된 모델 연식만',key='strict_model',on_change=filters_changed,help='자료 기록 가운데 모델 연식으로 분류된 기록을 표시합니다.')
      if choice:st.button('국가 선택 해제',on_click=clear_country)
-     result=(catalog.sales_search(query,search_year,countries,st.session_state.maker_choice,sale_scope,st.session_state.page_number)
-             if sale_scope else
-             catalog.search(query,search_year,countries,st.session_state.maker_choice,strict,unknown,st.session_state.page_number))
+     if combined_scope:
+      result=catalog.annual_search(query,year,countries,st.session_state.maker_choice,strict,st.session_state.page_number)
+     elif sale_scope:
+      result=catalog.sales_search(query,search_year,countries,st.session_state.maker_choice,sale_scope,st.session_state.page_number)
+     else:
+      result=catalog.search(query,search_year,countries,st.session_state.maker_choice,strict,unknown,st.session_state.page_number)
      st.markdown('<div class="result-summary">'+f"중복 통합 차량 <b>{result['total']:,}대</b> · {result['page']}/{result['pages']}페이지"+'</div>',unsafe_allow_html=True)
      if sale_scope:
       with st.expander('판매 자료 집계'):
@@ -356,9 +384,13 @@ def show():
          else:st.markdown('<div class="photo-pending">사진 준비 중</div>',unsafe_allow_html=True)
          st.markdown('<div class="car-meta">'+html.escape(record['maker_ko'])+' · '+html.escape(catalog.country_name(record['origin_code']))+'</div><div class="car-title">'+html.escape(record['model_ko'])+'</div>',unsafe_allow_html=True)
          tags=[catalog.identity_year_label(record),*catalog.identity_badges(record)]
+         if record.get('annual_sale_id'):
+          tags.append(f'{year}년 모델 판매 자료 있음')
          st.markdown(''.join('<span class="tag">'+html.escape(tag)+'</span>' for tag in tags),unsafe_allow_html=True)
          if st.button('자세히 보기',key='open_'+record['vehicle_id'],width='stretch'):
-          st.session_state.selected_vehicle=record['vehicle_id'];st.rerun()
+          st.session_state.selected_vehicle=record['vehicle_id']
+          st.session_state.selected_annual_sale=record.get('annual_sale_id')
+          st.rerun()
      if result['pages']>1:
       prev,page_label,nxt=st.columns([1,3,1])
       with prev:

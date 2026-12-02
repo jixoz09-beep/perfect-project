@@ -582,10 +582,11 @@ def _av_cte(where):
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
  countries=tuple(countries) if countries is not None else None
  where,values=conditions(query,year,countries,maker,strict_model,unknown_year)
- page=max(1,int(page));page_size=min(60,max(1,int(page_size)))
+ page=max(1,int(page))
  cte=_av_cte(where)
  with connection() as con:
   total=con.execute(cte+'SELECT COUNT(*) FROM ranked WHERE rn=1',values).fetchone()[0]
+  page_size=max(1,total) if page_size is None else min(60,max(1,int(page_size)))
   pages=max(1,(total+page_size-1)//page_size)
   page=min(page,pages)
   rows=con.execute(cte+'SELECT ranked.vehicle_id,ranked.year,year_kind,year_label_ko,source_kind,model_ko,raw_model,'
@@ -3751,6 +3752,57 @@ _SALE_EXACT_GROUPS = _SALE_DATA.get('links', {})
 _SALE_PERIODS = _SALE_DATA.get('periods', {})
 _SALE_SPECIFICATIONS = _SALE_DATA.get('specs', {})
 
+
+# Manufacturer price lists document market availability, without unit counts.
+_KR_KGM_MODELS = 'https://www.kg-mobility.com/pr/model'
+_KR_KGM_MUSSO_2025 = 'https://www.kg-mobility.com/br/news/press-release/0000000405'
+_KR_KGM_MUSSO_2026 = 'https://www.kg-mobility.com/attached/contents/display/file/200000200010009/20260930235631587_DTUhhe.pdf'
+_KR_GENESIS_QUOTE = 'https://www.genesis.com/kr/ko/shopping/quote.html'
+_KR_CHEVROLET_PRICE = 'https://www.chevrolet.co.kr/finance/type-price'
+_KR_RENAULT_MODELS = 'https://cdn.renault.co.kr/ko/main/main.jsp'
+_KR_RENAULT_PRICE = 'https://cdn.renault.co.kr/upload/asset/price/price_rkm_202610.pdf'
+_KR_KIA_SEDAN = 'https://www.kia.com/kr/vehicles/sedan'
+_KR_KIA_EV = 'https://www.kia.com/kr/vehicles/ev'
+_KR_PRICE_EVIDENCE = (
+    ('kgm', 'tivoli', '티볼리', 'suv', 2026, 'KR', _KR_KGM_MODELS),
+    ('kgm', 'musso', '무쏘', 'pickup', 2026, 'KR', _KR_KGM_MUSSO_2026),
+    ('kgm', 'mussosports', '무쏘 스포츠', 'pickup', 2025, 'KR', _KR_KGM_MUSSO_2025),
+    ('kgm', 'mussoev', '무쏘 EV', 'pickup', 2026, 'KR', _KR_KGM_MODELS),
+    ('kgm', 'torres', '토레스', 'suv', 2026, 'KR', _KR_KGM_MODELS),
+    ('kgm', 'torres', '토레스 밴', 'van', 2026, 'KR', _KR_KGM_MODELS),
+    ('kgm', 'actyon', '액티언', 'suv', 2026, 'KR', _KR_KGM_MODELS),
+    ('kgm', 'rexton', '렉스턴 뉴 아레나', 'suv', 2026, 'KR', _KR_KGM_MODELS),
+    ('genesis', 'g70', 'G70', 'sedan', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('genesis', 'g70', 'G70 슈팅 브레이크', 'wagon', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('genesis', 'g80', 'G80', 'sedan', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('genesis', 'g90', 'G90', 'sedan', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('genesis', 'gv60', 'GV60', 'suv', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('genesis', 'gv70', 'GV70', 'suv', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('genesis', 'gv80', 'GV80', 'suv', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('genesis', 'gv80', 'GV80 쿠페', 'coupe', 2026, 'KR', _KR_GENESIS_QUOTE),
+    ('renaultkorea', 'grandkoleos', '그랑 콜레오스', 'suv', 2026, 'KR', _KR_RENAULT_PRICE),
+    ('renaultkorea', 'filante', '필랑트', 'suv', 2026, 'KR', _KR_RENAULT_MODELS),
+    ('renaultkorea', 'arkana', '아르카나', 'suv', 2026, 'KR', _KR_RENAULT_PRICE),
+    ('chevrolet', 'trailblazer', '트레일블레이저', 'suv', 2026, 'US', _KR_CHEVROLET_PRICE),
+    ('chevrolet', 'trax', '트랙스 크로스오버', '', 2026, 'US', _KR_CHEVROLET_PRICE),
+    ('chevrolet', 'colorado', '콜로라도', 'pickup', 2026, 'US', _KR_CHEVROLET_PRICE),
+    ('kia', 'morning', '모닝', 'hatchback', 2026, 'KR', _KR_KIA_SEDAN),
+    ('kia', 'ray', '레이', 'hatchback', 2026, 'KR', _KR_KIA_SEDAN),
+    ('kia', 'k8', 'K8', 'sedan', 2026, 'KR', _KR_KIA_SEDAN),
+    ('kia', 'k9', 'K9', 'sedan', 2026, 'KR', _KR_KIA_SEDAN),
+    ('kia', 'ev4', 'EV4', 'sedan', 2026, 'KR', _KR_KIA_EV),
+    ('kia', 'bongo', '봉고 III', 'truck', 2026, 'KR', _KR_KIA_EV),
+    ('kia', 'tasman', '타스만', 'pickup', 2026, 'KR', 'https://www.kia.com/kr/vehicles/tasman/price'),
+    ('kia', 'pv5', 'PV5 패신저', 'mpv', 2026, 'KR', 'https://www.kia.com/kr/vehicles/pv5-passenger/price/pv5-passenger'),
+    ('hyundai', 'grandeur', '그랜저', 'sedan', 2026, 'KR', 'https://www.hyundai.com/kr/ko/e/vehicles/the-new-grandeur/price'),
+    ('hyundai', 'nexo', '넥쏘', 'suv', 2026, 'KR', 'https://www.hyundai.com/kr/ko/e/vehicles/nexo/price'),
+    ('hyundai', 'porter', '포터 II', 'truck', 2026, 'KR', 'https://www.hyundai.com/contents/repn-car/catalog/porter2-2026-price.pdf'),
+    ('hyundai', 'st1', 'ST1', 'van', 2026, 'KR', 'https://www.hyundai.com/contents/repn-car/html/homepage/price/st1-cargo_2027_price.content'),
+    ('hyundai', 'staria', '스타리아', 'mpv', 2026, 'KR', 'https://org1.hyundai.com/kr/ko/e/all-vehicles'),
+)
+_SALE_PRICE_SOURCES = frozenset(row[-1] for row in _KR_PRICE_EVIDENCE if row[-1] != _KR_KGM_MUSSO_2025)
+
+
 # Explicit source spellings retain the manufacturer and the model family.
 # Door counts do not introduce another hatchback or sedan model.
 _SALE_SOURCE_IDENTITIES = {
@@ -3843,6 +3895,10 @@ def _sale_cards():
             item['body'] = source_identity[1]
         scope = 'release' if item['market']=='RELEASE' else 'sale'
         families[(scope, item['brand'], _sale_identity(item), item['year'])].append(item)
+    for brand, root, label, body, year, origin, url in _KR_PRICE_EVIDENCE:
+        values = (brand, root, label, body, year, origin, 'KR', url, 0, '', '', '')
+        item = dict(zip(_SALE_FIELDS, values))
+        families[('sale', brand, _sale_identity(item), year)].append(item)
     cards = {}
     for (scope, brand, root, year), items in families.items():
         bodies = {item['body'] for item in items if item['body']}
@@ -3863,6 +3919,11 @@ def _sale_cards():
             all_names = {item['label'] for item in (*exact, *family)}
             label = _av_card_model_name(brand, root, best['label'])
             label = _SALE_DISPLAY_NAMES.get((brand, root), label)
+            korean_price = next((item for item in exact if item['url'] in _SALE_PRICE_SOURCES), None)
+            if korean_price:
+                label = korean_price['label']
+            if brand == 'kgm' and root in ('musso', 'mussosports') and body == 'pickup':
+                all_names.update(('렉스턴 스포츠', '렉스턴 스포츠 칸', '무쏘 스포츠', '무쏘 칸', 'Rexton Sports'))
             identifier = _sale_card_key(scope, brand, root, year, body)
             cards[identifier] = {
                 'vehicle_id':identifier, 'year':year, 'sale_year':year if scope=='sale' else None,
@@ -3915,6 +3976,87 @@ def sales_country_counts(query='', year=None, scope='sale'):
 def sales_maker_options(query='', year=None, countries=None, scope='sale'):
     names={row['maker_key']:row['maker_ko'] for row in _sale_filtered(query,year,countries,scope=scope)}
     return [{'maker_key':key,'name_ko':names[key]} for key in sorted(names,key=lambda key:names[key])]
+
+def _annual_identity(row):
+    return (row['origin_code'], row['maker_key'], row['av_root'])
+
+
+def _annual_compatible(record, sale):
+    unknown = (None, '', 'unverified')
+    for key in ('av_body', 'kept_gen', 'kept_face'):
+        a, b = record.get(key), sale.get(key)
+        if a not in unknown and b not in unknown and a != b:
+            return False
+    return True
+
+
+def _merge_annual_cards(recorded, sales, linked_groups):
+    by_identity = _SaleBuckets(list)
+    merged = {row['vehicle_id']: row for row in recorded}
+    for row in recorded:
+        by_identity[_annual_identity(row)].append(row)
+    sale_bodies = _SaleBuckets(set)
+    for sale in sales:
+        if sale['av_body']:
+            sale_bodies[_annual_identity(sale)].add(sale['av_body'])
+    for sale in sales:
+        identity = _annual_identity(sale)
+        candidates = [row for row in by_identity.get(identity, ()) if _annual_compatible(row, sale)]
+        exact_group = linked_groups.get(sale['vehicle_id'])
+        matches = [row for row in candidates if row.get('av_group') == exact_group] if exact_group else []
+        if not matches and sale['av_body']:
+            exact_body = [row for row in candidates if row['av_body'] == sale['av_body']]
+            if exact_body:
+                candidates = exact_body
+            elif len(sale_bodies[identity]) > 1:
+                # An unclassified record cannot stand for several known bodies.
+                candidates = []
+        if not matches:
+            matches = candidates
+        if len(matches) == 1:
+            row = matches[0]
+            merged[row['vehicle_id']] = {**row, 'annual_sale_id': sale['vehicle_id']}
+        elif not matches:
+            merged[sale['vehicle_id']] = sale
+        # Ambiguous evidence remains searchable in the confirmed-sales view.
+    return tuple(sorted(merged.values(), key=lambda row: (
+        row['maker_ko'], row['model_ko'], row['av_body'], row['vehicle_id']
+    )))
+
+
+@functools.lru_cache(maxsize=8)
+def annual_records(query, year, strict_model=False):
+    recorded = search(query, year, None, None, strict_model, False, 1, None)['rows']
+    sales = () if strict_model else _sale_filtered(query, year)
+    references = {sale['vehicle_id']: _SALE_EXACT_GROUPS[sale['vehicle_id']]
+                  for sale in sales if sale['vehicle_id'] in _SALE_EXACT_GROUPS}
+    linked_groups = {}
+    if references:
+        with connection() as con:
+            for sale_id, source_id in references.items():
+                link = con.execute('SELECT group_id FROM av_idx.vehicle_keys WHERE vehicle_id=?', (source_id,)).fetchone()
+                if link:
+                    linked_groups[sale_id] = link[0]
+    return _merge_annual_cards(recorded, sales, linked_groups)
+
+
+def annual_country_counts(query, year, strict_model=False):
+    return dict(_SaleCounter(row['origin_code'] for row in annual_records(query, year, strict_model)))
+
+
+def annual_maker_options(query, year, countries=None, strict_model=False):
+    names = {row['maker_key']: row['maker_ko'] for row in annual_records(query, year, strict_model)
+             if countries is None or row['origin_code'] in countries}
+    return [{'maker_key': key, 'name_ko': name} for key, name in sorted(names.items(), key=lambda item: item[1])]
+
+
+def annual_search(query, year, countries=None, maker=None, strict_model=False, page=1, page_size=18):
+    rows = [row for row in annual_records(query, year, strict_model)
+            if (countries is None or row['origin_code'] in countries) and (not maker or row['maker_key'] == maker)]
+    pages = max(1, math.ceil(len(rows) / page_size))
+    page = max(1, min(page, pages))
+    return {'rows': rows[(page-1)*page_size:page*page_size], 'total': len(rows), 'page': page, 'pages': pages}
+
 
 def sales_years():
     return {row['year'] for row in _sale_cards().values()}
@@ -3990,7 +4132,10 @@ def load_group_details(vehicle_id):
         if item['date']:
             amount=' · '.join(part for part in (amount,item['date']) if part)
         if not amount and not family:
-            amount='판매 확인' if card['scope']=='sale' else '출시 확인'
+            if item['url'] in _SALE_PRICE_SOURCES:
+                amount='공식 판매 라인업·가격표'
+            else:
+                amount='판매 확인' if card['scope']=='sale' else '출시 확인'
         if amount and (label,amount,item['url']) not in evidence:
             evidence.append((label,amount,item['url']))
         sources[item['url']]={'url':item['url'],'label_ko':label+' · 원본 자료'}
