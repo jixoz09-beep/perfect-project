@@ -3309,6 +3309,7 @@ _AV_BODY_BY_NAME = {
 }
 _AV_BODY_DEFAULT = {
     ('kia','ev5'):'suv', ('kia','k4'):'sedan',
+    ('genesis','g70'):'sedan', ('genesis','gv80'):'suv',
     ('honda','accord'):'sedan', ('honda','civic'):'sedan',
     ('hyundai','elantra'):'sedan', ('hyundai','grandeur'):'sedan',
     ('hyundai','ioniq5'):'suv', ('hyundai','sonata'):'sedan',
@@ -3447,6 +3448,8 @@ def _av_body_head(brand, raw, korean):
         name=re.sub(r'\b4dr\b','sedan',name)
     if brand=='volkswagen' and re.match(r'(?:golf|골프)\b',name):
         name=re.sub(r'\b(?:gti|gt[ -]?d|gte)\b','hatchback',name)
+    if brand=='genesis':
+        name=re.sub(r'\bshooting[ -]*brake\b|슈팅\s*브레이크','wagon',name)
     if brand=='porsche':
         name=re.sub(r'\b(?:cross|sport)\s+turismo\b','wagon',name)
         if re.search(r'\bcayenne\s+turbo\s+gt\b',name):
@@ -3732,7 +3735,7 @@ def vehicle(vehicle_id):
         row['model_ko']=_av_card_model_name(row['maker_key'],row['av_root'],row['model_ko'])
     return row
 
-_AV_V9_IDENTITY_VERSION='v18-vehicle-body-and-version-20261115-r7'
+_AV_V9_IDENTITY_VERSION='v18-vehicle-body-and-version-20261115-r8'
 
 # Calendar-year evidence accompanies the research catalog. Source model-year
 # tags are retained as citations, never used as calendar-year sales keys.
