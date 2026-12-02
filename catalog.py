@@ -3,8 +3,45 @@ from __future__ import annotations
 import functools,gzip,hashlib,json,math,os,re,shutil,sqlite3,tempfile,urllib.parse
 from pathlib import Path
 from contextlib import contextmanager
+from threading import RLock
 ROOT=Path(__file__).resolve().parents[1]
 _REFS=Path(__file__).with_name('catalog_data')
+_BUILD_LOCK = RLock()
+
+@functools.lru_cache(maxsize=1)
+def _database_cache_dir():
+ # Keep unpacked databases on the deployment filesystem when it is writable.
+ # /tmp can be memory-backed on hosted deployments.
+ configured = os.environ.get('AUTOVERSE_CACHE_DIR')
+ directories = (Path(configured).expanduser(),) if configured else (
+     ROOT / '.autoverse-runtime', Path(tempfile.gettempdir())
+ )
+ for directory in directories:
+  try:
+   directory = directory.resolve()
+   directory.mkdir(parents=True, exist_ok=True)
+   with tempfile.TemporaryFile(dir=directory):
+    pass
+   return directory
+  except OSError:
+   if configured:
+    raise
+ raise OSError('탐색 자료를 풀어 둘 폴더를 만들 수 없습니다.')
+
+def _build_once(build):
+ cached = functools.lru_cache(maxsize=1)(build)
+ @functools.wraps(build)
+ def guarded():
+  with _BUILD_LOCK:
+   return cached()
+ return guarded
+
+def _configure_sqlite(db, *schemas):
+ db.execute('PRAGMA temp_store=FILE')
+ for schema in schemas:
+  db.execute(f'PRAGMA {schema}.cache_size=-2048')
+  db.execute(f'PRAGMA {schema}.mmap_size=0')
+
 _DATA_STAGING=None
 _DATA_ERROR=None
 def _deployment_data():
@@ -29,7 +66,7 @@ def _deployment_data():
  if len(roots)==1:return roots[0]
  # Build a read-only view without changing any uploaded file. Hard links
  # avoid duplicating the data on the same filesystem; copy only if needed.
- _DATA_STAGING=tempfile.TemporaryDirectory(prefix='autoverse_data_view_')
+ _DATA_STAGING=tempfile.TemporaryDirectory(prefix='autoverse_data_view_', dir=_database_cache_dir())
  merged=Path(_DATA_STAGING.name)
  for source in roots:
   for path in sorted(source.rglob('*')):
@@ -51,13 +88,13 @@ DATA=_deployment_data()
 def manifest():
  if _DATA_ERROR:raise ValueError(_DATA_ERROR)
  return json.loads((DATA/'catalog_manifest.json').read_text(encoding='utf-8'))
-@functools.lru_cache(maxsize=1)
+@_build_once
 def database_path():
- m=_base_manifest();digest=m['sqlite_sha256'];dest=Path(tempfile.gettempdir())/('autoverse_catalog_'+digest[:20]+'.sqlite')
+ m=_base_manifest();digest=m['sqlite_sha256'];dest=_database_cache_dir()/('autoverse_catalog_'+digest[:20]+'.sqlite')
  if dest.exists() and dest.stat().st_size==m['sqlite_bytes']:
   with dest.open('rb') as cached:
    if hashlib.file_digest(cached,'sha256').hexdigest()==digest:return dest
- with tempfile.TemporaryDirectory(prefix='autoverse_unpack_') as temporary:
+ with tempfile.TemporaryDirectory(prefix='autoverse_unpack_', dir=_database_cache_dir()) as temporary:
   compressed=Path(temporary)/'catalog.gz';output=Path(temporary)/'catalog.sqlite'
   with compressed.open('wb') as out:
    for part in m['parts']:
@@ -93,7 +130,6 @@ def conditions(query='',year=None,countries=None,maker=None,strict_model=False,u
  if strict_model:clauses.append("v.year_kind='model'")
  if q:clauses.append('(n.search_text LIKE ? ESCAPE \'\\\' OR n.initials LIKE ? ESCAPE \'\\\' OR m.search_text LIKE ? ESCAPE \'\\\')');values.extend(['%'+q+'%']*3)
  return (' WHERE '+' AND '.join(clauses)) if clauses else '',values
-@functools.lru_cache(maxsize=512)
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
  countries=tuple(countries) if countries is not None else None;where,values=conditions(query,year,countries,maker,strict_model,unknown_year)
  page=max(1,int(page));page_size=min(60,max(1,int(page_size)))
@@ -114,7 +150,7 @@ def maker_options(query='',year=None,countries=None,strict_model=False,unknown_y
 def vehicle(vehicle_id):
  with connection() as con:row=con.execute('SELECT '+FIELDS+BASE+' WHERE v.vehicle_id=?',(vehicle_id,)).fetchone()
  return dict(row) if row else None
-@functools.lru_cache(maxsize=8)
+@functools.lru_cache(maxsize=2)
 def map_for_year(year):
  index=json.loads((DATA/'maps/manifest.json').read_text());row=index.get(str(int(year)))
  if not row:raise ValueError('해당 연도의 지도 자료가 없습니다.')
@@ -185,15 +221,15 @@ def _history_initials(text):
  initials='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
  return ''.join(initials[(ord(ch)-0xac00)//588] if 0xac00<=ord(ch)<=0xd7a3 else ch for ch in text if ch.isalnum())
 
-@functools.lru_cache(maxsize=1)
+@_build_once
 def database_path():
  base=_base_database_path()
  fingerprint=hashlib.sha256((_HISTORY_SCHEMA+json.dumps(_HISTORY,ensure_ascii=False,sort_keys=True)).encode()).hexdigest()
- dest=Path(tempfile.gettempdir())/('autoverse_history_'+_base_manifest()['sqlite_sha256'][:12]+'_'+fingerprint[:20]+'.sqlite')
+ dest=_database_cache_dir()/('autoverse_history_'+_base_manifest()['sqlite_sha256'][:12]+'_'+fingerprint[:20]+'.sqlite')
  if dest.is_file():
   with sqlite3.connect(dest.as_uri()+'?mode=ro',uri=True) as db:
    if db.execute('SELECT fingerprint FROM history_meta').fetchone()==(fingerprint,):return dest
- with tempfile.TemporaryDirectory(prefix='autoverse_history_build_') as temporary:
+ with tempfile.TemporaryDirectory(prefix='autoverse_history_build_', dir=_database_cache_dir()) as temporary:
   output=Path(temporary)/'catalog.sqlite';shutil.copyfile(base,output)
   with sqlite3.connect(output) as db:
    db.execute('CREATE TABLE history_meta(fingerprint TEXT NOT NULL)')
@@ -251,7 +287,6 @@ def load_details(vehicle_id):
  verified=json.loads(row[0]) if row else {}
  return {**verified,**_base_load_details(vehicle_id)}
 
-@functools.lru_cache(maxsize=8)
 def map_for_year(year):
  year=int(year);index=json.loads((DATA/'maps/manifest.json').read_text())
  if str(year) in index:return _base_map_for_year(year)
@@ -281,18 +316,18 @@ def integrated_manifest():
    return value,directory
  return None,None
 
-@functools.lru_cache(maxsize=1)
+@_build_once
 def integrated_database_path():
  info,directory=integrated_manifest()
  if not info:return None
  digest=info['sqlite_sha256']
- dest=Path(tempfile.gettempdir())/('autoverse_records_'+digest+'.sqlite')
+ dest=_database_cache_dir()/('autoverse_records_'+digest+'.sqlite')
  if dest.is_file()and dest.stat().st_size==info['sqlite_bytes']:return dest
  source=directory/'autoverse_records.sqlite.xz'
  if not source.is_file():raise ValueError('autoverse_records.sqlite.xz 파일을 main.py와 같은 위치에 올려 주세요.')
  with source.open('rb')as f:
   if hashlib.file_digest(f,'sha256').hexdigest()!=info['packed_sha256']:raise ValueError('추가 자료 파일이 손상되었습니다.')
- with tempfile.TemporaryDirectory(prefix='autoverse_records_')as temporary:
+ with tempfile.TemporaryDirectory(prefix='autoverse_records_', dir=_database_cache_dir())as temporary:
   output=Path(temporary)/'records.sqlite';h=hashlib.sha256()
   with lzma.open(source,'rb')as src,output.open('wb')as dst:
    while block:=src.read(1024*1024):h.update(block);dst.write(block)
@@ -314,20 +349,23 @@ def _updated_year_kind(basis,year):
  if 'approval'in text or'형식승인'in text:return 'approval'
  return 'observation'
 
-@functools.lru_cache(maxsize=1)
+@_build_once
 def database_path():
  base=_pre_integration_database_path()
  extra=integrated_database_path()
  if extra is None:return base
  info,_=integrated_manifest()
  fingerprint=hashlib.sha256((str(base)+info['sqlite_sha256']+'vehicle-records-1').encode()).hexdigest()
- dest=Path(tempfile.gettempdir())/('autoverse_linked_'+fingerprint+'.sqlite')
+ dest=_database_cache_dir()/('autoverse_linked_'+fingerprint+'.sqlite')
  if dest.is_file():return dest
- with tempfile.TemporaryDirectory(prefix='autoverse_attach_')as temporary:
+ with tempfile.TemporaryDirectory(prefix='autoverse_attach_', dir=_database_cache_dir())as temporary:
   output=Path(temporary)/'catalog.sqlite';shutil.copyfile(base,output)
   with sqlite3.connect(output)as db,sqlite3.connect(extra.as_uri()+'?mode=ro&immutable=1',uri=True)as values:
-   db.execute('ALTER TABLE vehicles ADD COLUMN origin_override TEXT')
+   _configure_sqlite(db, 'main')
+   _configure_sqlite(values, 'main')
+   db.execute('PRAGMA journal_mode=OFF')
    db.execute('PRAGMA synchronous=OFF')
+   db.execute('ALTER TABLE vehicles ADD COLUMN origin_override TEXT')
    def updates():
     for vid,year,basis,code in values.execute('SELECT vehicle_id,stored_year,year_basis,country_code FROM records'):
      yield year,_updated_year_kind(basis,year),basis or'연도 미확인',code or'UNKNOWN',vid
@@ -482,7 +520,7 @@ def _av_scrub(text,maker=''):
   s=re.sub(r'^\s*'+re.escape(w)+r'(?=\W|$)',' ',s,flags=re.I)
  return re.sub(r'[^a-z0-9가-힣]+','',s)
 
-@functools.lru_cache(maxsize=131072)
+@functools.lru_cache(maxsize=16384)
 def _av_root(maker,raw,ko):
  a=_av_scrub(raw,maker)
  b=_av_scrub(ko,maker)
@@ -493,18 +531,18 @@ def _av_root(maker,raw,ko):
  # Strip the manufacturer prefix and residual configuration suffix above.
  return a or b or normalize(raw or ko)
 
-@functools.lru_cache(maxsize=131072)
+@functools.lru_cache(maxsize=16384)
 def _av_gen(raw,ko):
  s=_av_nfkc(raw)+' '+_av_nfkc(ko)
  x=_AV_GEN.search(s)
  return re.sub(r'\s+','',x.group(0)) if x else ''
 
-@functools.lru_cache(maxsize=131072)
+@functools.lru_cache(maxsize=16384)
 def _av_facelift(raw,ko):
  s=_av_nfkc(raw)+' '+_av_nfkc(ko)
  return 'pre' if _AV_PRE.search(s) else 'fl' if _AV_FL.search(s) else ''
 
-@functools.lru_cache(maxsize=131072)
+@functools.lru_cache(maxsize=16384)
 def _av_display(text,raw,maker):
  s=str(text or raw or '').strip()
  # Display the chosen record's trimmed label without hiding its source ID.
@@ -527,7 +565,7 @@ def _av_index_path():
  source=database_path()
  stat=source.stat()
  fingerprint=hashlib.sha256((str(source.resolve())+':'+str(stat.st_size)+':'+str(stat.st_mtime_ns)+':nation-universal-v3').encode()).hexdigest()[:24]
- target=Path(tempfile.gettempdir())/('autoverse_display_index_'+fingerprint+'.sqlite')
+ target=_database_cache_dir()/('autoverse_display_index_'+fingerprint+'.sqlite')
  if target.is_file():
   try:
    with sqlite3.connect(target.as_uri()+'?mode=ro&immutable=1',uri=True) as c:
@@ -555,6 +593,7 @@ def connection():
  with _av_prev_connection() as con:
   idx=_av_index_path()
   con.execute('ATTACH DATABASE ? AS av_idx',(idx.as_uri()+'?mode=ro&immutable=1',))
+  _configure_sqlite(con, 'main', 'av_idx')
   yield con
 
 # Original schema and original vehicle IDs are not modified.
@@ -578,7 +617,6 @@ def _av_cte(where):
   'COUNT(*) OVER (PARTITION BY maker_key,av_root,year,kept_gen,kept_face,unknown_id) AS linked_record_count '
   'FROM named) ')
 
-@functools.lru_cache(maxsize=512)
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
  countries=tuple(countries) if countries is not None else None
  where,values=conditions(query,year,countries,maker,strict_model,unknown_year)
@@ -718,11 +756,15 @@ def country_name(code):
  try: return _av_territory_labels().get(code) or country_names().get(code,'국가명 확인 중')
  except Exception:return country_names().get(code,'국가명 확인 중')
 
+def _map_with_separate_properties(data):
+ return {**data, 'features': [
+     {**feature, 'properties': dict(feature.get('properties') or {})}
+     for feature in data.get('features', ())
+ ]}
+
 _av_source_map_for_year=map_for_year
-@functools.lru_cache(maxsize=8)
 def map_for_year(year):
- import copy
- data=copy.deepcopy(_av_source_map_for_year(year))
+ data=_map_with_separate_properties(_av_source_map_for_year(year))
  for feature in data.get('features',[]):
   p=feature.get('properties') or {}
   codes=[_av_country_code(c) for c in p.get('country_codes',[])]
@@ -736,7 +778,6 @@ def map_for_year(year):
 
 # Format names consistently on results without changing search aliases in SQLite.
 _av_old_search=search
-@functools.lru_cache(maxsize=512)
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
  result=_av_old_search(query,year,countries,maker,strict_model,unknown_year,page,page_size)
  for row in result['rows']:
@@ -809,12 +850,12 @@ def _av_index_path():
  # target filename via the source-code version salt, without replacing raw DB.
  return _av_index_path_v4()
 
-@functools.lru_cache(maxsize=1)
+@_build_once
 def _av_index_path_v4():
  source=database_path();stat=source.stat()
  salt='av-v7-market-alias-historical-labels-20261109'
  fingerprint=hashlib.sha256((str(source.resolve())+':'+str(stat.st_size)+':'+str(stat.st_mtime_ns)+':'+salt).encode()).hexdigest()[:24]
- target=Path(tempfile.gettempdir())/('autoverse_display_index_'+fingerprint+'.sqlite')
+ target=_database_cache_dir()/('autoverse_display_index_'+fingerprint+'.sqlite')
  if target.is_file():
   try:
    with sqlite3.connect(target.as_uri()+'?mode=ro&immutable=1',uri=True) as c:
@@ -835,7 +876,7 @@ def _av_index_path_v4():
   os.replace(output,target)
  return target
 
-@functools.lru_cache(maxsize=1024)
+@functools.lru_cache(maxsize=64)
 def _av_group_members(vehicle_id):
  """Return originals represented by a displayed vehicle, preserving gen/FL signals."""
  with connection() as con:
@@ -1138,7 +1179,6 @@ def maker_options(query='',year=None,countries=None,strict_model=False,unknown_y
  return [{'maker_key':r['maker_key'],'name_ko':_av_maker_name(r['maker_key'],r['maker_display'])} for r in rows]
 
 _av_search_before_v5=search
-@functools.lru_cache(maxsize=512)
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
  countries=tuple(countries) if countries is not None else None
  result=_av_search_before_v5(query,year,countries,maker,strict_model,unknown_year,page,page_size)
@@ -1158,7 +1198,6 @@ def vehicle(vehicle_id):
  return row
 
 _av_map_for_year_before_v5=map_for_year
-@functools.lru_cache(maxsize=8)
 def map_for_year(year):
  # A map feature sometimes has the correct name but no modern ISO code. Repair the
  # explicit geographic state, without assigning colonies or overseas territories to FR.
@@ -1261,7 +1300,7 @@ def _av_brand_for_record(maker,raw,ko):
  return _AV_BRAND_LEGAL_ALIASES.get(prev,prev)
 
 _av_root_v5=_av_root
-@functools.lru_cache(maxsize=131072)
+@functools.lru_cache(maxsize=16384)
 def _av_root(maker,raw,ko):
  brand=_av_brand_for_record(maker,raw,ko)
  original=_av_root_v5(maker,raw,ko)
@@ -1328,7 +1367,6 @@ def conditions(query='',year=None,countries=None,maker=None,strict_model=False,u
 # The canonical map label logic intentionally applies to all post-1800 years;
 # it does not replace names of unrelated historic states or overseas holdings.
 _av_map_for_year_v5=map_for_year
-@functools.lru_cache(maxsize=12)
 def map_for_year(year):
  return _av_map_for_year_v5(year)
 
@@ -1355,7 +1393,6 @@ def _av_local_model_label(maker,raw,ko,year):
  return _av_final_model_name(brand,ko,raw)
 
 _av_search_v6=search
-@functools.lru_cache(maxsize=512)
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
  result=_av_search_v6(query,year,countries,maker,strict_model,unknown_year,page,page_size)
  for row in result['rows']:
@@ -1490,7 +1527,7 @@ def _av_global_strip_maker(text,brand):
  return s
 
 _AV_GLOBAL_OLD_ROOT=_av_root
-@functools.lru_cache(maxsize=262144)
+@functools.lru_cache(maxsize=16384)
 def _av_global_root(maker,raw,ko,year=None):
  brand=_av_canonical_brand_year(maker,raw,ko,year)
  # Use source maker for prefix cleanup, not presentation maker that may be renamed.
@@ -1530,12 +1567,12 @@ def _av_global_root(maker,raw,ko,year=None):
 
 # Every entry uses the same precomputed global key, including the country map,
 # manufacturer dropdown, nameplate list and linked specification aggregation.
-@functools.lru_cache(maxsize=1)
+@_build_once
 def _av_index_path_v4():
  source=database_path();stat=source.stat()
  salt='av-v8-world-all-brands-temporal-families-20261109'
  fingerprint=hashlib.sha256((str(source.resolve())+':'+str(stat.st_size)+':'+str(stat.st_mtime_ns)+':'+salt).encode()).hexdigest()[:24]
- target=Path(tempfile.gettempdir())/('autoverse_display_index_'+fingerprint+'.sqlite')
+ target=_database_cache_dir()/('autoverse_display_index_'+fingerprint+'.sqlite')
  if target.is_file():
   try:
    with sqlite3.connect(target.as_uri()+'?mode=ro&immutable=1',uri=True) as c:
@@ -1590,7 +1627,6 @@ def _av_global_model_label(maker,raw,ko,year):
  return _AV_OLD_LOCAL_LABEL(brand,raw,ko,year)
 
 _AV_SEARCH_V7=search
-@functools.lru_cache(maxsize=512)
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
  result=_AV_SEARCH_V7(query,year,countries,maker,strict_model,unknown_year,page,page_size)
  for row in result['rows']:
@@ -1645,10 +1681,9 @@ def conditions(query='',year=None,countries=None,maker=None,strict_model=False,u
 # A territory code can contain multiple source aliases. Standardize the
 # mainland UK label for the whole 1801+ interval, not just 2024/2025.
 _AV_WORLD_MAP_BEFORE_V8=map_for_year
-@functools.lru_cache(maxsize=16)
+@functools.lru_cache(maxsize=2)
 def map_for_year(year):
- import copy
- data=copy.deepcopy(_AV_WORLD_MAP_BEFORE_V8(year))
+ data=_AV_WORLD_MAP_BEFORE_V8(year)
  if int(year)>=1801:
   uk_names={'그레이트브리튼 왕국','그레이트 브리튼 왕국','그레이트브리튼','연합왕국',
             'Kingdom of Great Britain','Great Britain',
@@ -1769,14 +1804,14 @@ def _av_v11_identify_brand(display_name, raw_model, model_ko):
 _AV_V11_UNRESOLVED_MAKER = 'unidentified'
 _AV_V9_IDENTITY_VERSION = 'v11-raw-id-make-recovery-unknown-isolation-20261109'
 
-@functools.lru_cache(maxsize=1)
+@_build_once
 def _av_index_path_v4():
     source = database_path()
     stat = source.stat()
     fingerprint = hashlib.sha256(
         f'{source.resolve()}:{stat.st_size}:{stat.st_mtime_ns}:{_AV_V9_IDENTITY_VERSION}'.encode()
     ).hexdigest()[:24]
-    target = Path(tempfile.gettempdir()) / f'autoverse_display_index_{fingerprint}.sqlite'
+    target = _database_cache_dir() / f'autoverse_display_index_{fingerprint}.sqlite'
     if target.is_file():
         try:
             with sqlite3.connect(target.as_uri() + '?mode=ro&immutable=1', uri=True) as con:
@@ -1881,7 +1916,7 @@ def _av_cte(where):
     )
 
 
-@functools.lru_cache(maxsize=1024)
+@functools.lru_cache(maxsize=64)
 def _av_group_members(vehicle_id):
     """Details use exactly the same ID as search, never a second heuristic."""
     with connection() as con:
@@ -2258,7 +2293,7 @@ _AV_V10_ALIASES,_AV_V10_LABELS=_av_v10_build_aliases()
 _AV_V10_SOURCE_BRIDGES={}
 _AV_V10_OLD_GLOBAL_ROOT=_av_global_root
 
-@functools.lru_cache(maxsize=262144)
+@functools.lru_cache(maxsize=16384)
 def _av_global_root(maker,raw,ko,year=None):
     brand=_av_canonical_brand_year(maker,raw,ko,year)
     original=_AV_V10_OLD_GLOBAL_ROOT(maker,raw,ko,year)
@@ -2318,7 +2353,7 @@ def _av_v10_source_bridges(original_db):
 # The V9 stable index groups are reused unchanged by search, map counts and details.
 _AV_V10_V9_INDEX_SOURCE=None
 _AV_V10_V9_INDEX=_av_index_path_v4
-@functools.lru_cache(maxsize=1)
+@_build_once
 def _av_index_path_v4():
     global _AV_V10_SOURCE_BRIDGES
     if not _AV_V10_SOURCE_BRIDGES:
@@ -2452,7 +2487,7 @@ def _av_v12_clean_base_name(text,brand):
     return s or _av_global_strip_maker(text,brand)
 
 
-@functools.lru_cache(maxsize=262144)
+@functools.lru_cache(maxsize=16384)
 def _av_global_root(maker,raw,ko,year=None):
     brand=_av_canonical_brand_year(maker,raw,ko,year)
     cleaned_raw=_av_v12_clean_base_name(raw,brand)
@@ -2683,7 +2718,7 @@ def _av14_build_index():
     fingerprint=hashlib.sha256(
         f'{source.resolve()}:{stat.st_size}:{stat.st_mtime_ns}:{_AV_V9_IDENTITY_VERSION}'.encode()
     ).hexdigest()[:24]
-    target=Path(tempfile.gettempdir()) / f'autoverse_display_index_{fingerprint}.sqlite'
+    target=_database_cache_dir() / f'autoverse_display_index_{fingerprint}.sqlite'
     if target.is_file():
         try:
             with sqlite3.connect(target.as_uri()+'?mode=ro&immutable=1',uri=True) as con:
@@ -2691,9 +2726,11 @@ def _av14_build_index():
                     and 'group_id' in {r[1] for r in con.execute('PRAGMA table_info(vehicle_keys)')}):
                     return target
         except (sqlite3.Error,OSError):pass
-    with tempfile.TemporaryDirectory(prefix='autoverse_identity_') as temp:
+    with tempfile.TemporaryDirectory(prefix='autoverse_identity_', dir=_database_cache_dir()) as temp:
         output=Path(temp)/'vehicle_index.sqlite'
         with sqlite3.connect(output,uri=True) as dest,_av_prev_connection() as original:
+            _configure_sqlite(dest, 'main')
+            _configure_sqlite(original, 'main')
             dest.execute('PRAGMA synchronous=OFF')
             dest.execute('PRAGMA journal_mode=OFF')
             dest.execute('CREATE TABLE vehicle_keys ('
@@ -2760,7 +2797,7 @@ def _av14_build_index():
     return target
 
 # Retain V10's one-to-one bilingual source-bridge initialization.
-@functools.lru_cache(maxsize=1)
+@_build_once
 def _av_index_path_v4():
     global _AV_V10_SOURCE_BRIDGES
     if not _AV_V10_SOURCE_BRIDGES:
@@ -3206,7 +3243,7 @@ _AV_TRIM_ROOT_ALIASES = {
 
 }
 
-@functools.lru_cache(maxsize=131072)
+@functools.lru_cache(maxsize=16384)
 def _av_known_trim_root(brand,name):
     models=_AV_TRIM_MODELS.get(brand)
     if not models or not name:
@@ -3245,7 +3282,7 @@ def _av_known_trim_root(brand,name):
     return best
 
 _AV_ROOT_BEFORE_TRIMS=_av_global_root
-@functools.lru_cache(maxsize=262144)
+@functools.lru_cache(maxsize=16384)
 def _av_global_root(maker,raw,ko,year=None):
     brand=_av_canonical_brand_year(maker,raw,ko,year)
     original=_AV_ROOT_BEFORE_TRIMS(brand,raw,ko,year)
@@ -3433,7 +3470,7 @@ def _av_market_version(brand,root,raw,ko,year,year_kind,market):
     match=next(matches,None)
     return (match[1],match[2]) if match and (not gen or gen==match[1]) else (gen,stage)
 
-@functools.lru_cache(maxsize=65536)
+@functools.lru_cache(maxsize=16384)
 def _av_body_head(brand, raw, korean):
     name=_av_global_strip_maker(_AV_NAME_BREAK.split(_av_nfkc(raw or korean),maxsplit=1)[0],brand)
     # Multiword vehicle body descriptions take precedence over the word "van".
@@ -3463,7 +3500,7 @@ def _av_body_head(brand, raw, korean):
     stripped=_AV_BODY_WORD.sub(' ',name).strip(' ._-()')
     return stripped or name,body
 
-@functools.lru_cache(maxsize=131072)
+@functools.lru_cache(maxsize=16384)
 def _av_name_identity(brand,raw,ko,year):
     head,body=_av_body_head(brand,raw,ko)
     root=_av_global_root(brand,raw,ko,year)
@@ -3499,7 +3536,7 @@ def _av_name_identity(brand,raw,ko,year):
                     break
     return root,body
 
-@functools.lru_cache(maxsize=65536)
+@functools.lru_cache(maxsize=16384)
 def _av_version(brand,root,raw,ko):
     names=' '.join(_AV_NAME_BREAK.split(_av_nfkc(s),maxsplit=1)[0] for s in (raw,ko))
     chassis=_AV_GEN_CODE.get((brand,root))
@@ -3639,6 +3676,7 @@ def _av_reconcile_trim_roots(index):
         names[brand].add(root)
     with_change=[]
     index.execute('ATTACH DATABASE ? AS source',(database_path().as_uri()+'?mode=ro&immutable=1',))
+    _configure_sqlite(index, 'source')
     cursor=index.execute('SELECT k.vehicle_id,k.brand,k.root,n.raw_name,n.name_ko,k.year,v.year_kind,v.source_markets '
                          'FROM vehicle_keys k JOIN source.vehicles v ON v.vehicle_id=k.vehicle_id '
                          'JOIN source.models n ON n.model_id=v.model_id')
@@ -3681,14 +3719,20 @@ def conditions(query='',year=None,countries=None,maker=None,strict_model=False,u
     return where+(' AND ' if where else ' WHERE ')+'k.body=?',values+[shape]
 
 _AV_YEAR_SPAN_SEARCH=search
-@functools.lru_cache(maxsize=512)
-def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
+def _search_cards(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
     result=_AV_YEAR_SPAN_SEARCH(query,year,countries,maker,strict_model,unknown_year,page,page_size)
     rows=[]
     for row in result['rows']:
         label=_av_card_model_name(row['maker_key'],row['av_root'],row['model_ko'])
         rows.append({**row,'model_ko':label,'maker_ko':maker_display_label(row['maker_key'],row['maker_ko'],row.get('year'))})
     return {**result,'rows':rows}
+
+_cached_search_page = functools.lru_cache(maxsize=96)(_search_cards)
+
+def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
+    countries = tuple(countries) if countries is not None else None
+    lookup = _search_cards if page_size is None else _cached_search_page
+    return lookup(query,year,countries,maker,strict_model,unknown_year,page,page_size)
 
 def _av_card_model_name(brand,root,label):
     if (brand,root) in {('kia','cerato'),('kia','optima'),('ssangyong','korandoturismo')}:
@@ -4027,7 +4071,7 @@ def _merge_annual_cards(recorded, sales, linked_groups):
     )))
 
 
-@functools.lru_cache(maxsize=8)
+@functools.lru_cache(maxsize=2)
 def annual_records(query, year, strict_model=False):
     recorded = search(query, year, None, None, strict_model, False, 1, None)['rows']
     sales = () if strict_model else _sale_filtered(query, year)
@@ -4169,13 +4213,13 @@ def research_manifest():
     return None, {}
 
 
-@functools.lru_cache(maxsize=1)
+@_build_once
 def _research_database():
     directory, info = research_manifest()
     if not info:
         return None
     identity = info['sqlite_sha256']
-    target = Path(tempfile.gettempdir()) / ('autoverse_research_'+identity+'.sqlite')
+    target = _database_cache_dir() / ('autoverse_research_'+identity+'.sqlite')
     if target.is_file() and target.stat().st_size == info['sqlite_bytes']:
         return target
     with tempfile.TemporaryDirectory(prefix='autoverse_research_', dir=target.parent) as stage:
@@ -4212,6 +4256,7 @@ def _research_connection():
     db = sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)
     db.row_factory = sqlite3.Row
     try:
+        _configure_sqlite(db, 'main')
         yield db
     finally:
         db.close()
@@ -4274,7 +4319,7 @@ def _research_specs(values, info, compact):
     return output
 
 
-@functools.lru_cache(maxsize=8192)
+@functools.lru_cache(maxsize=512)
 def _research_exact(vehicle_id):
     if not vehicle_id.startswith('AV-'):
         return {}
