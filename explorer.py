@@ -62,7 +62,7 @@ def _map_renderer(markup, styles, script):
     )
 
 
-DEFAULTS={'query':'','map_year':2026,'year_scope':'판매 확인 연도','strict_model':False,'country_choice':'','maker_choice':'','selected_codes':None,'selected_feature':None,'selected_region':'','selected_vehicle':None,'page_number':1,'all_country_labels':False}
+DEFAULTS={'query':'','map_year':2026,'year_scope':'자료 기록연도','strict_model':False,'country_choice':'','maker_choice':'','selected_codes':None,'selected_feature':None,'selected_region':'','selected_vehicle':None,'page_number':1,'all_country_labels':False}
 
 def query_changed():st.session_state.page_number=1;st.session_state.selected_vehicle=None
 
@@ -71,6 +71,8 @@ def year_changed():
  if st.session_state.country_choice=='@map' and len(st.session_state.selected_codes or [])==1:st.session_state.country_choice=st.session_state.selected_codes[0]
 
 def filters_changed():st.session_state.page_number=1
+
+def show_recorded_year():st.session_state.update(year_scope='자료 기록연도',page_number=1)
 
 def clear_country():st.session_state.country_choice='';st.session_state.selected_codes=None;st.session_state.selected_feature=None;st.session_state.selected_region='';st.session_state.maker_choice='';st.session_state.page_number=1
 
@@ -82,7 +84,7 @@ def map_selection_changed(catalog):
  feature=next((f for f in catalog.map_for_year(year)['features'] if f['properties']['id']==selection.get('feature_id')),None)
  if not feature:return
  p=feature['properties']
- st.session_state.update(selected_codes=p.get('country_codes',[]),selected_feature=p['id'],selected_region=p['name_ko'],country_choice='@map',year_scope='판매 확인 연도',maker_choice='',page_number=1)
+ st.session_state.update(selected_codes=p.get('country_codes',[]),selected_feature=p['id'],selected_region=p['name_ko'],country_choice='@map',maker_choice='',page_number=1)
 
 
 def show():
@@ -296,6 +298,9 @@ def show():
      st.caption(f"지도 경계: {fc.get('boundary_year',year)}년"+(' 참고 자료' if fc.get('boundary_year',year)!=year else '')+' · 목록: '+(f'{year}년 · {scope}' if search_year is not None else scope)+' · 국가명은 확대하거나 가리켜 확인할 수 있습니다.')
      a,b,c,d=st.columns([1.2,1.4,1.7,1.3])
      with a:st.selectbox('검색 연도 범위',scopes,key='year_scope',on_change=filters_changed)
+     if sale_scope=='sale':
+      st.caption('판매 근거가 연결된 제조사와 차량만 표시됩니다.')
+      st.button('지도 연도의 차량 기록 보기',on_click=show_recorded_year)
      country_values=['']+sorted(counts,key=catalog.country_name)
      if st.session_state.country_choice=='@map':country_values.insert(1,'@map')
      if st.session_state.country_choice not in country_values:country_values.append(st.session_state.country_choice)
