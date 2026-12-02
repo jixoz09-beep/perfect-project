@@ -4006,10 +4006,19 @@ import lzma
 
 @functools.lru_cache(maxsize=1)
 def research_manifest():
-    path = ROOT / 'research_data' / 'manifest.json'
-    if not path.is_file():
-        path = DATA / 'research' / 'manifest.json'
-    return (path.parent, json.loads(path.read_text(encoding='utf-8'))) if path.is_file() else (None, {})
+    for directory in (ROOT / 'research_data', DATA / 'research'):
+        path = directory / 'manifest.json'
+        if path.is_file():
+            return directory, json.loads(path.read_text(encoding='utf-8'))
+
+    # GitHub's flat upload puts the manifest beside the compressed parts.
+    path = ROOT / 'manifest.json'
+    if path.is_file():
+        info = json.loads(path.read_text(encoding='utf-8'))
+        if isinstance(info, dict) and {'fields', 'parts', 'sqlite_sha256', 'sqlite_bytes'} <= info.keys():
+            if info['parts'] and all(part['file'].startswith('research.sqlite.') for part in info['parts']):
+                return ROOT, info
+    return None, {}
 
 
 @functools.lru_cache(maxsize=1)

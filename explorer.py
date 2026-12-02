@@ -33,12 +33,15 @@ def _catalog_deployment_revision():
   if not directory.is_dir():continue
   paths=[directory,directory/'maps',directory/'details',directory/'photos',
          directory/'catalog_manifest.json',directory/'countries_ko.json',
-         directory/'maps/manifest.json',*directory.glob('catalog.sqlite.gz.part*')]
+         directory/'maps/manifest.json',*directory.glob('catalog.sqlite.gz.part*'),
+         directory/'research/manifest.json',*directory.glob('research/research.sqlite.*.part*')]
   for path in paths:
    try:
     info=path.stat();revision.append((str(path),info.st_size,info.st_mtime_ns))
    except OSError:pass
- for path in [ROOT/'autoverse_records_manifest.json',ROOT/'autoverse_records.sqlite.xz']:
+ for path in [ROOT/'autoverse_records_manifest.json',ROOT/'autoverse_records.sqlite.xz',
+              ROOT/'manifest.json',*ROOT.glob('research.sqlite.*.part*'),
+              ROOT/'research_data/manifest.json',*ROOT.glob('research_data/research.sqlite.*.part*')]:
   try:
    info=path.stat();revision.append((str(path),info.st_size,info.st_mtime_ns))
   except OSError:pass
@@ -71,7 +74,7 @@ def filters_changed():st.session_state.page_number=1
 
 def clear_country():st.session_state.country_choice='';st.session_state.selected_codes=None;st.session_state.selected_feature=None;st.session_state.selected_region='';st.session_state.maker_choice='';st.session_state.page_number=1
 
-def map_selection_changed():
+def map_selection_changed(catalog):
  selection=st.session_state.get('world_map',{}).get('selection')
  if not isinstance(selection,dict):return
  year=st.session_state.map_year
@@ -288,7 +291,7 @@ def show():
       (MAP_PATH / 'world.css').read_text(encoding='utf-8'),
       (MAP_PATH / 'world.js').read_text(encoding='utf-8'),
      )
-     map_result=map_renderer(data={'year':year,'features':fc['features'],'counts':counts,'selected_codes':st.session_state.selected_codes,'selected_feature':st.session_state.selected_feature,'all_labels':st.session_state.all_country_labels},default={},on_selection_change=map_selection_changed,key='world_map',width='stretch',height='content')
+     map_result=map_renderer(data={'year':year,'features':fc['features'],'counts':counts,'selected_codes':st.session_state.selected_codes,'selected_feature':st.session_state.selected_feature,'all_labels':st.session_state.all_country_labels},default={},on_selection_change=lambda:map_selection_changed(catalog),key='world_map',width='stretch',height='content')
      if year<1970:st.info('이 시기의 차량 자료는 일부만 수록되어 있습니다. 검색 연도 범위에서 제조사 출시 기록이나 전체 차량 자료를 볼 수 있습니다.')
      st.caption(f"지도 경계: {fc.get('boundary_year',year)}년"+(' 참고 자료' if fc.get('boundary_year',year)!=year else '')+' · 목록: '+(f'{year}년 · {scope}' if search_year is not None else scope)+' · 국가명은 확대하거나 가리켜 확인할 수 있습니다.')
      a,b,c,d=st.columns([1.2,1.4,1.7,1.3])
