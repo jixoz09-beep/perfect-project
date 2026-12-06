@@ -1,0 +1,75 @@
+name: Verify exact manufacturer recovery cohort
+on:
+  push:
+    paths:
+      - '.github/workflows/verify-maker-recovery.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Exact published catalog database release'
+        required: true
+        default: 'catalog-db-b1474060d5e76bb1cbcf56a1'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.release_tag || 'catalog-db-b1474060d5e76bb1cbcf56a1' }}
+    steps:
+      - name: Download published database
+        run: |
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.sqlite.gz' --pattern build-manifest.json
+      - name: Verify every original record in the recovery cohort
+        run: |
+          python - <<'PY'
+          import csv,gzip,hashlib,json,sqlite3,os
+          from pathlib import Path
+          from collections import Counter
+          manifest=json.loads(Path('build-manifest.json').read_text())
+          assert manifest['tag']==os.environ['RELEASE_TAG']
+          for kind in ('catalog','index'):
+              sha=hashlib.sha256()
+              size=0
+              with gzip.open(kind+'.sqlite.gz','rb') as src,open(kind+'.sqlite','wb') as dst:
+                  while chunk:=src.read(1024*1024):
+                      sha.update(chunk);size+=len(chunk);dst.write(chunk)
+              assert sha.hexdigest()==manifest['files'][kind]['sha256']
+              assert size==manifest['files'][kind]['bytes']
+          cohort={
+              'raw-2349869694bd2948':('deutzfahr',325),
+              'raw-ff3390557335ba88':('same',217),
+              'raw-ea9f632950e37525':('ktm',173),
+              'raw-804f6561c659ceb3':('aprilia',111),
+              'raw-7eceb604abc58ac8':('komatsu',95),
+              'raw-adb4654a8477635e':('motoguzzi',92),
+              'raw-d3dc20aa0f3d4996':('indian',83),
+          }
+          db=sqlite3.connect('file:catalog.sqlite?mode=ro',uri=True)
+          db.execute("ATTACH DATABASE 'file:index.sqlite?mode=ro' AS idx")
+          total=db.execute('SELECT COUNT(*) FROM vehicles').fetchone()[0]
+          indexed=db.execute('SELECT COUNT(*) FROM idx.vehicle_keys').fetchone()[0]
+          assert total==indexed==manifest['records']
+          report={}
+          with open('maker-recovery-records.tsv','w',encoding='utf-8',newline='') as out:
+              writer=csv.writer(out,delimiter='\t')
+              writer.writerow(['vehicle_id','year','original_maker_key','original_maker_label','raw_model','korean_model','resolved_brand','origin','status'])
+              for key,(expected,baseline) in cohort.items():
+                  rows=list(db.execute('SELECT v.vehicle_id,v.year,m.maker_key,m.name_ko,n.raw_name,n.name_ko,k.brand,k.origin FROM vehicles v JOIN models n ON n.model_id=v.model_id JOIN makers m ON m.maker_id=n.maker_id LEFT JOIN idx.vehicle_keys k ON k.vehicle_id=v.vehicle_id WHERE m.maker_key=?',(key,)))
+                  counts=Counter()
+                  for row in rows:
+                      status='resolved' if row[6]==expected else 'unresolved' if row[6] in (None,'unidentified') else 'other_brand_review'
+                      counts[status]+=1
+                      writer.writerow([*row,status])
+                  report[expected]={'previously_unresolved':baseline,'total_source_key_rows':len(rows),**{k:counts[k] for k in ('resolved','unresolved','other_brand_review')}}
+          print('TARGET_1096_RECOVERY',json.dumps(report,ensure_ascii=False),flush=True)
+          Path('maker-recovery-summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maker-recovery-verification
+          path: |
+            maker-recovery-records.tsv
+            maker-recovery-summary.json
