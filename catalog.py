@@ -5331,6 +5331,34 @@ _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
 # https://en.yutong.com/about/about-yutong/
 # https://www.neoplan.com/global/en/
 _AV19_AUDITED_MAKER_FIELDS = {
+    # https://www.man.eu/corporate/en/about-man/history/history.html
+    ("raw-29cd619067dc7152","엔이오피엘에이엔"): ("neoplan","DE","네오플란","NEOPLAN"), # 110 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.dfsk.com/
+    ("raw-133f3ece43ecca1c","디에프에스케이"): ("dfsk","CN","DFSK","DFSK"), # 95 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.schaeffer.de/en/agriculture/products/
+    ("raw-bbac58432bb47d4d","세퍼"): ("schaeffer","DE","셰퍼","Schäffer"), # 66 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.aixam.com/en/french-brand/history/mega-by-aixam
+    ("raw-4228bcdf50c6e348","메거"): ("mega","FR","메가","MEGA"), # 52 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://vpic.nhtsa.dot.gov/mid/manufacturer/details/13992
+    ("raw-512423cb3a4857a3","카르머"): ("karma","US","카르마","Karma Automotive"), # 47 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.shaymodelaclub.com/shay-history
+    ("raw-b3163304c82369a3","세이 리프러더크선"): ("shay","US","셰이","Shay Reproduction"), # 74 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.smcptv.com/about_en/
+    ("raw-b86c9d332f80d68a","에스엠씨"): ("smc","TW","SMC","Standard Motor Corporation"), # 60 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://ilusioncaravaning.com/en/company/about-us/
+    ("raw-2b2ac6fcd7b317f1","아이엘유에스아이오엔"): ("ilusion","ES","일루시온","Ilusion"), # 34 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://eshp.aeontek-motor.com.tw/static/web/f_foot_en.html
+    ("raw-4bb2020125bdf50c","에이이오엔"): ("aeon","TW","에이온","AEON"), # 33 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://vpic.nhtsa.dot.gov/decoder/Manufacturer/Details/1570
+    ("raw-55a065dc146bbcf1","에스케이와이티이에이엠"): ("skyteam","CN","스카이팀","Skyteam"), # 33 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.mash-motors.fr/page/27-mash-motors
+    ("raw-411e48bf85c7cd8a","매시"): ("mash","FR","매시","Mash Motorcycles"), # 31 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.rubag.ch/en/brands/rubag
+    ("raw-42cc7e1105bebc28","아르유비에이지"): ("rubag","CH","루바크","RUBAG"), # 29 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://www.boschung.com/en/company/
+    ("raw-42e113e2ed78c549","비오에스씨에이치유엔지"): ("boschung","CH","보슝","Boschung"), # 29 unresolved rows in audit 16009381036, source model samples reviewed
+    # https://bravia-mobil.com/
+    ("raw-d3871ef252a9316e","비아르에이브이아이에이"): ("bravia","SI","브라비아","Bravia Mobil"), # 31 unresolved rows in audit 16009381036, source model samples reviewed
     # https://www.sec.gov/Archives/edgar/data/1141263/000114420411045786/v231784_10ka.htm
     ("raw-c2f83dd94c2c2816","이브이 이너베이선즈"): ("evinnovations","US","EV 이노베이션스","EV Innovations"), # 162 unresolved source records, audit 16007686480
     # https://allcarindex.com/brand/united-states/fortunesport
@@ -6283,4 +6311,4 @@ _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r24'
 
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
 
-_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r27'
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r28'
