@@ -5331,6 +5331,16 @@ _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
 # https://en.yutong.com/about/about-yutong/
 # https://www.neoplan.com/global/en/
 _AV19_AUDITED_MAKER_FIELDS = {
+    # https://www.corporate-rapido.com/en/recreational-vehicle_our-brands_pla.phtml
+    ("raw-d1584678f7f5d4dd","프라"): ("pla","IT","P.L.A.","P.L.A."), # 78 unresolved source records in audit 16009381036
+    # https://www.sec.gov/Archives/edgar/data/1537332/000153733212000001/xslFormDX01/primary_doc.xml
+    ("raw-22325904a356bb85","아베러 모터즈"): ("averamotors","US","아베라 모터스","Avera Motors"), # 68 unresolved source records in audit 16009381036
+    # https://www.vpoc.info/princess-1100
+    ("raw-33644e174f22c212","밴던 프래스"): ("vandenplas","GB","밴덴 플라스","Vanden Plas"), # 34 unresolved source records in audit 16009381036
+    # https://www.westernstartrucks.com/company/
+    ("raw-849430d9dc105b50","에스턴 스타"): ("westernstar","US","웨스턴 스타","Western Star"), # 42 unresolved source records in audit 16009381036
+    # https://americanhistory.si.edu/collections/object/nmah_840282
+    ("raw-9e7a5f2c2915628c","에시크스"): ("essex","US","에식스","Essex"), # 32 unresolved source records in audit 16009381036
     # https://dot.report/vehicle/yester-year-auto
     ("raw-47d0c1aa7293ea60","와이이에스티이아르 이 오토"): ("yesteryearauto","US","예스터 이어 오토","Yester Year Auto"), # 192 unresolved rows in audit 16009381036; source model names match
     # https://allcarindex.com/brand/united-states/classic-sports-cars-daytona
@@ -6322,3 +6332,67 @@ _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r24'
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
 
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r29'
+
+
+# R30: model-level discrimination for homonymous or multi-brand source fields.
+# These four source keys are intentionally NOT registered as whole-maker aliases.
+# https://pgo.com.tw/en/history/
+# https://www.pgo.fr/decouvrir-pgo/
+# https://jacen.jac.com.cn/brand/company/
+# https://www.gm.com.cn/en/home/company/operations.html
+# https://www.press.bmwgroup.com/canada/article/detail/T0373033EN
+# Never map a shared PGO spelling to either brand globally.
+_AV30_DISTINCT_BRANDS = {
+    'pgotaiwan': ('TW','PGO (대만)','PGO Scooters'),
+    'pgofrance': ('FR','PGO (프랑스)','PGO Automobiles'),
+    'jac': ('CN','JAC','JAC Motors'),
+    'wuling': ('CN','우링','Wuling'),
+    'baojun': ('CN','바오준','Baojun'),
+    'alpina': ('DE','알피나','ALPINA'),
+}
+for _b,(_origin,_ko,_en) in _AV30_DISTINCT_BRANDS.items():
+    _AV_KNOWN_BRANDS.setdefault(_b,_origin)
+    _AV_MAKER_NAMES.setdefault(_b,_ko)
+    _AV_DISPLAY_BRANDS.setdefault(_b,_ko)
+    _AV_GLOBAL_MODEL_PREFIXES.setdefault(_b,[]).append(_en)
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_en),set()).add(_b)
+    if _b not in ('pgotaiwan','pgofrance'):
+        _AV19_BRAND_KEYS.setdefault(_av_v10_token(_en),_b)
+        _AV19_BRAND_KEYS.setdefault(_av_v10_token(_ko),_b)
+# PGO models listed in the original completed per-record audit, matched
+# to either the Taiwanese scooter/ATV maker or French roadster maker.
+_AV30_PGO_FR = frozenset(_av_v10_token(x) for x in (
+    'CEVENNES','HEMERA','PGO CEVENNES','P.G.O Speedster II',
+))
+_AV30_PGO_TW = frozenset(_av_v10_token(x) for x in (
+    'BIG MAX 90','Big Max','BR 500 (QUAD BIKE)','BR150 Bugxter',
+    'Bug Racer 600','Buggy BR500','Comet','G-MAX 250','G-Max 125',
+    'G-Max 125 EFI','G-Max 50','Galaxy','Hot','Libra 50','Libra i 125',
+    'MEGA 50','PGO QUADZILLA','PMX 50','RodoShow 50','T-REX 125',
+    'T-REX 150','T-REX 50','T-Rex','Tigra 125','eWave',
+))
+def _av30_split_maker(source_maker,display_name,raw_model,model_ko):
+    pair=(str(source_maker).casefold(),_av14_key(display_name))
+    raw=str(raw_model or '').strip()
+    token=_av_v10_token(raw)
+    if pair==('raw-f69e1b00908837bf',_av14_key('피지오')):
+        if token in _AV30_PGO_FR:return 'pgofrance'
+        if token in _AV30_PGO_TW:return 'pgotaiwan'
+    elif pair==('raw-f709dff367cf082a',_av14_key('재크 자동차')):
+        if re.match(r'(?i)^(?:JAC|Refine)\s+',raw):return 'jac'
+    elif pair==('raw-9808bacee06d06de',_av14_key('에스에이아이씨 - 지엠 - 우링')):
+        if re.match(r'(?i)^(?:Wuling|우링)\s+',raw):return 'wuling'
+        if re.match(r'(?i)^(?:Baojun|바오준)\s+',raw):return 'baojun'
+    elif pair==('raw-dea051b50c78b70b',_av14_key('비엠더벌우/ 에이엘피아이엔에이')):
+        if re.match(r'(?i)^(?:(?:4D|BMW)\s+)?ALPINA\s+[BCD]\s*\d',raw) or re.match(r'(?i)^[BC]\s*\d',raw):
+            return 'alpina'
+    return None
+_AV30_PRE_SPLIT_CHOOSE = _av14_choose_brand
+def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
+    prior=_AV30_PRE_SPLIT_CHOOSE(source_maker,display_name,raw_model,model_ko)
+    if prior:return prior
+    return _av30_split_maker(source_maker,display_name,raw_model,model_ko)
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+_av19_compact_patterns.cache_clear()
+_AV_V9_IDENTITY_VERSION += '-model-specific-maker-recovery-r30'
