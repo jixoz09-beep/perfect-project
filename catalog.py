@@ -5393,6 +5393,34 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ("raw-be08587e7b3fb387","에이이씨"): ("aec","GB","AEC","AEC"),  # 49 unresolved observations in audit 47690226289
     # https://trucksplanet.com/bremach/
     ("raw-5f50340620f384f1","비아르이엠에이씨에이치"): ("bremach","IT","브레마크","Bremach"),  # 48 unresolved observations in audit 47690226289
+    # https://www.informa.es/directorio-empresas/Empresa_CARAVANAS-MONCAYO.html
+    ("raw-53526293ab22b14f","몬케이오"): ("moncayo","ES","몬카요","Moncayo"),  # 106 unresolved observations in audit 47690226289
+    # https://www.fleurette-constructeur.fr/en/our-story/
+    ("raw-225d30a6de17bdaf","프러에트"): ("fleurette","FR","플뢰레트","Fleurette"),  # 77 unresolved observations in audit 47690226289
+    # https://www.reform.at/en/company/timeline
+    ("raw-9f9284ef375d1d1a","러포름"): ("reform","AT","레폼","Reform"),  # 76 unresolved observations in audit 47690226289
+    # https://www.linde-mh.com/en/About-us/Company/
+    ("raw-ff545e913dd67beb","린드"): ("linde","DE","린데","Linde"),  # 56 unresolved observations in audit 47690226289
+    # https://www.ivecocr.cz/en/article/company-history.html
+    ("raw-a7c412f0ade43318","케이에이아르오에스에이"): ("karosa","CZ","카로사","Karosa"),  # 43 unresolved observations in audit 47690226289
+    # https://www.atv-linhai.com/about-us/
+    ("raw-c12fe1ffb4a36f14","엘아이엔에이치에이아이"): ("linhai","CN","린하이","LINHAI"),  # 41 unresolved observations in audit 47690226289
+    # https://www.gov.uk/government/news/transport-secretary-visits-leading-manufacturers-in-northern-ireland
+    ("raw-77eb2f0249441244","더블유아르아이지에이치티비유에스"): ("wrightbus","GB","라이트버스","Wrightbus"),  # 40 unresolved observations in audit 47690226289
+    # https://www.solarisbus.com/en/about-us/company-profile
+    ("raw-61e7dd89e27a062c","소레리스"): ("solaris","PL","솔라리스","Solaris"),  # 39 unresolved observations in audit 47690226289
+    # https://global.qjmotor.com/about.html
+    ("raw-b2c5d36672cfbb92","큐제이엠오티오아르"): ("qjmotor","CN","QJMOTOR","QJMOTOR"),  # 34 unresolved observations in audit 47690226289
+    # https://www.historicdetroit.org/buildings/hupp-motor-car-co
+    ("raw-23591a4337d3c747","에이치유피엠오비아이엘이"): ("hupmobile","US","허프모빌","Hupmobile"),  # 31 unresolved observations in audit 47690226289
+    # https://www.louwmanmuseum.nl/en/collections/art/motobloc-bordeaux
+    ("raw-238d20ab49b1f0df","엠오티오비엘오씨"): ("motobloc","FR","모토블로크","Motobloc"),  # 29 unresolved observations in audit 47690226289
+    # https://www.rewaco.com/en/about-us/
+    ("raw-0de51f0f83796cfc","아르이더블유에이씨오"): ("rewaco","DE","레바코","rewaco"),  # 28 unresolved observations in audit 47690226289
+    # https://vpic.nhtsa.dot.gov/decoder/Manufacturer/Details/961
+    ("raw-1a6eb144fd23310e","브우얼"): ("buell","US","뷰엘","Buell"),  # 28 unresolved observations in audit 47690226289
+    # https://vpic.nhtsa.dot.gov/mid/manufacturer/details/14236
+    ("raw-0aae0d5086cfa52f","에스에이치아이엔이아르에이와이"): ("shineray","CN","신레이","Shineray"),  # 28 unresolved observations in audit 47690226289
     # Exact source fields, audited against maker inventory 47690226289.
     # https://media.cnh.com/ASIA-PACIFIC-English/new-holland-agriculture/nha-history/new-holland-agriculture-history/s/8932d30e-801c-450e-9009-5d6e4a553e54
     ("raw-f88f96e60f4d36ac","누 하런드"): ("newholland","US","뉴홀랜드","New Holland"),  # 382 previously unresolved records
@@ -5884,3 +5912,5 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r17'
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r18'
 
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r19'
+
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r20'
