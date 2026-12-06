@@ -314,6 +314,8 @@ def run(c, ic, output=Path("catalog-name-audit")):
         counts['country_codes_audited']=len(countries)
         counts['map_country_codes']=len(mapped_countries)
 
+        country_gaps=defaultdict(list)
+        country_source_only=defaultdict(list)
         with (output/'country_year_coverage.tsv').open('w',encoding='utf-8',newline='') as file:
             out=csv.writer(file,delimiter='\t')
             out.writerow(('country','year','visible_cards','source_year_groups','status'))
@@ -334,12 +336,16 @@ def run(c, ic, output=Path("catalog-name-audit")):
                     elif not n and active and active[0]<y<active[-1]:
                         status='interior_gap_review'
                         counts['country_year_interior_gap_candidates']+=1
+                        country_gaps[country].append(y)
                     raw=source_country_year.get((country,y),0)
                     if raw and not n:
                         counts['source_year_only_cells']+=1
+                        country_source_only[country].append(y)
                         if status=='no_verified_record':status='source_year_only_review'
                     out.writerow((country,y,n,raw,status))
                     counts['country_year_cells_scanned']+=1
+        for country in sorted(set(country_gaps)|set(country_source_only)):
+            print('COUNTRY GAP DETAIL',country,'interior',','.join(map(str,country_gaps[country])),'source_only',','.join(map(str,country_source_only[country])),flush=True)
         print('COUNTRY YEAR COVERAGE',counts['country_year_cells_scanned'],counts['country_year_interior_gap_candidates'],flush=True)
         counts['latin_distinct_families_or_labels'] = len(latin_families)
         counts['source_maker_label_key_combinations'] = len(maker_inventory)

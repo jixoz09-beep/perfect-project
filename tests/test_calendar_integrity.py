@@ -211,6 +211,15 @@ class CalendarIntegrity(unittest.TestCase):
                 self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
         self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-lk-s-intro')),'출시·공개 기록')
         self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-skoda-superb640-family')),'생산기간 근거')
+    def test_turkey_romania_brazil_gap_ranges(self):
+        for key,a,b,country in (("anadol-a1-mk1",1966,1972,"TR",),("anadol-a1-mk2",1972,1975,"TR",),("anadol-a2-mk1",1971,1972,"TR",),("anadol-a2-mk2",1972,1975,"TR",),("anadol-a2-sl",1976,1981,"TR",),("anadol-stc16",1973,1975,"TR",),("anadol-sv1600",1973,1981,"TR",),("anadol-bocek",1975,1977,"TR",),("anadol-a8",1981,1984,"TR",),("otosan500-early",1971,1975,"TR",),("otosan500-fl",1976,1986,"TR",),("otosan600d",1987,1991,"TR",),("aro-ims57",1957,1959,"RO",),("aro-ims59",1959,1963,"RO",),("aro-m461",1964,1969,"RO",),("aro-m461c",1969,1975,"RO",),("aro-24",1972,2006,"RO",),("aro-10-intro",1980,1980,"RO",),("gurgel-qt",1969,1971,"BR",),("gurgel-bugato",1970,1971,"BR",),("gurgel-x10",1975,1977,"BR",),("gurgel-x12",1975,1995,"BR",),("gurgel-g800",1982,1988,"BR",),("gurgel-br800",1988,1991,"BR",),("gurgel-supermini",1992,1995,"BR",),("gurgel-carajas",1984,1989,"BR",),("gurgel-xef",1983,1986,"BR",),("gurgel-motomachine",1990,1992,"BR",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                ids={r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country}
+                if key=='anadol-bocek' and y==1976:self.assertNotIn(vid,ids)
+                else:self.assertIn(vid,ids)
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+        self.assertEqual(dated_label(timeline_vehicle('AVTIMELINE-anadol-bocek')),'1975, 1977년 생산 계보')
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))

@@ -268,6 +268,34 @@ _PUG='https://www.media.stellantis.com/de-de/peugeot/press/'
 _FORD_SOURCE=_THF+'popular-research-topics/ford-motor-co-chronology-1903-2003'
 _PUG_SOURCE=_PUG+'kleinwagen-von-peugeot-erfolgsgeschichte-der-20-baureihe-mit-millionen-auflage'
 _GAP_RULES=(
+ ("anadol-a1-mk1","anadol","아나돌","TR","a1mk1","A1 초기형","A1 Mk I",1966,1972,"production","sedan","2도어 세단","body","1966년 12월 양산 개시. 1968년 엔진 변경은 별도 차량으로 분리하지 않으며 1972년 4월 외관 변경형으로 전환.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","15231","대",),("배기량(엔진별)","1198 / 1298","cc",),("출력(엔진별)","49 / 54","PS",),("헤드램프","원형","",),),),
+ ("anadol-a1-mk2","anadol","아나돌","TR","a1mk2","A1 부분변경","A1 Mk II",1972,1975,"production","sedan","2도어 세단","body","사각 헤드램프와 변경된 범퍼를 적용한 1972년 4월 개량형. 자료의 기간 종료는 1976년 1월이나 연간 실제 생산량은 1975년까지 확인된다.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","4493","대",),("배기량","1298","cc",),("출력","54","PS",),),),
+ ("anadol-a2-mk1","anadol","아나돌","TR","a2mk1","A2 초기형","A2 Mk I",1971,1972,"production","sedan","4도어 세단","body","1969년 시제차를 양산으로 계산하지 않음. 1971년 1월 양산 개시, 1972년 외관 개량.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","1995","대",),("배기량","1298","cc",),("출력","54","PS",),),),
+ ("anadol-a2-mk2","anadol","아나돌","TR","a2mk2","A2 부분변경","A2 Mk II",1972,1975,"production","sedan","4도어 세단","body","사각 헤드램프와 유리섬유 범퍼를 적용한 개량형. 연도별 생산표에 1972~1975년 실적이 기록된다.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","18271","대",),("배기량","1298","cc",),("출력","54","PS",),),),
+ ("anadol-a2-sl","anadol","아나돌","TR","a2sl","A2 SL","A2 SL",1976,1981,"production","sedan","4도어 세단","body","1976년 그릴과 후면 램프가 변경된 A2. 1981년 8대 생산 기록으로 종료.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","15401","대",),("배기량","1298","cc",),("출력","54","PS",),),),
+ ("anadol-stc16","anadol","아나돌","TR","stc16","STC-16","A4 STC 16",1973,1975,"production","coupe","2도어 쿠페","body","1972년 시제차 3대와 양산을 구분. 연간 양산표는 1973~1975년 175대를 기록한다.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량(표의 양산 합계)","175","대",),("배기량","1599","cc",),("출력","82","PS",),),),
+ ("anadol-sv1600","anadol","아나돌","TR","sv1600","SV 1600","A5 SW 1600",1973,1981,"production","wagon","5도어 왜건","body","1973년 10월 등장한 왜건. 뒷좌석 접이식 구조.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","6092","대",),("배기량","1599","cc",),("출력","65","PS",),),),
+ ("anadol-bocek","anadol","아나돌","TR","bocek","뵈제크","A6 Böcek",1975,1977,"production","buggy","오픈 버기","body","공식 기간 표는 1975년으로 기재하나 연도별 실적은 1975년 202대, 1977년 1대. 1976년은 생산 실적이 없어 제외.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","203","대",),("배기량","1298","cc",),("출력","54","PS",),),),
+ ("anadol-a8","anadol","아나돌","TR","a8","A8-16 계열","A8-16 / A8-16 SL",1981,1984,"production","sedan","4도어 세단","body","1981년 300대, 후속 SL 1982~1984년 713대. 엔진 및 사양 차이는 한 계열에 기록.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("계열 생산량","1013","대",),("배기량(사양별)","1593 / 1599","cc",),),),
+ ("otosan500-early","otosan","오토산","TR","500early","500 픽업 초기형","Otosan 500 Pick-up",1971,1975,"production","pickup","픽업","body","원형 헤드램프 및 금속 그릴을 갖춘 초기 픽업. 1971~1975년 연간 생산 실적.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","7509","대",),("배기량","1298","cc",),("출력","54","PS",),),),
+ ("otosan500-fl","otosan","오토산","TR","500fl","500 픽업 부분변경","Otosan 500 Pick-up facelift",1976,1986,"production","pickup","픽업","body","사각 헤드램프와 변경 그릴의 후기 픽업. 가솔린과 디젤 사양은 하나로 합침.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량(세 사양 합계)","24308","대",),("배기량(사양별)","1298 / 1198 / 1593","cc",),),),
+ ("otosan600d","otosan","오토산","TR","600d","600D 픽업","Otosan 600D Pick-up",1987,1991,"production","pickup","픽업","body","1987년 1월~1991년 6월 생산된 후속 픽업. 차체에 매입된 그릴 및 새 엔진.","https://www.anadolturkey.com/web/images/stories/anadol_uretim_adetleri.pdf",(("생산량","5075","대",),("배기량","1881","cc",),("출력","58","PS",),),),
+ ("aro-ims57","aro","ARO","RO","ims57","IMS-57","IMS-57",1957,1959,"production","","","family","캄풀룽 공장에서 시작한 초기 모델이며 1959년 IMS-59로 교체됐다.","https://www.rri.ro/en/features-and-reports/rri-encyclopaedia/the-aro-motorcar-id168059.html",(("배기량","3200","cc",),("출력","50","hp",),("최고속도","80","km/h",),),),
+ ("aro-ims59","aro","ARO","RO","ims59","IMS-59 계열","IMS-59",1959,1963,"production","","","family","초기 모델의 개량형으로 2도어와 4도어 형식이 존재했다. 전동 와이퍼 적용.","https://www.rri.ro/en/features-and-reports/rri-encyclopaedia/the-aro-motorcar-id168059.html",(("출력","56","hp",),("최고속도","90","km/h",),),),
+ ("aro-m461","aro","ARO","RO","m461","M461 초기형","M461",1964,1969,"production","","","family","1964년 시작된 개량형. 1969년 M461 C로 이어졌다.","https://arom461.ro/m461.html",(("계열 생산량(M461 C 포함)","80233","대",),("계열 수출량","46548","대",),),),
+ ("aro-m461c","aro","ARO","RO","m461c","M461 C","M461 C",1969,1975,"production","","","family","1969년 등장한 후속 개량형. ARO 24와 병행 생산 뒤 1975년 종료.","https://arom461.ro/arom461e.html",(),),
+ ("aro-24","aro","ARO","RO","24","24 시리즈","ARO 24 series",1972,2006,"production","","","family","240에서 시작된 차체 계보. 2·3·5도어 및 파생형의 개별 기간은 추가 확인.","https://www.rri.ro/en/features-and-reports/rri-encyclopaedia/the-aro-motorcar-id168059.html",(),),
+ ("aro-10-intro","aro","ARO","RO","10","10 시리즈","ARO 10",1980,1980,"introduction","","","family","1980년 공개된 경량 계보. 이 자료로 종료연도까지 확정하지 않음.","https://www.rri.ro/en/features-and-reports/rri-encyclopaedia/the-aro-motorcar-id168059.html",(),),
+ ("gurgel-qt","gurgel","구르젤","BR","qt","QT","QT",1969,1971,"production","","","family","전문 클럽 모델 연혁에 수록된 초기 구르젤 계열.","https://gurgelclube.org.br/site/modelos/",(),),
+ ("gurgel-bugato","gurgel","구르젤","BR","bugato","부가토","Bugato",1970,1971,"production","","","family","전문 클럽이 기록한 초기 모델.","https://gurgelclube.org.br/site/modelos/",(),),
+ ("gurgel-x10","gurgel","구르젤","BR","x10","X-10","X-10",1975,1977,"production","","","family","전문 클럽의 모델 기간. 세부 차체 기간은 별도 확인.","https://gurgelclube.org.br/site/modelos/",(),),
+ ("gurgel-x12","gurgel","구르젤","BR","x12","X-12 계열","X-12",1975,1995,"production","","","family","전문 클럽은 1975~1995년으로 분류한다. 1976년 하드톱 TR이 추가됐으며 개별 사양 기간은 구분 필요.","https://gurgelclube.org.br/site/modelos/modelos-gurgel-x-12-1975-1995/",(),),
+ ("gurgel-g800","gurgel","구르젤","BR","g800","G-800","G-800",1982,1988,"production","","","family","전기차 계보의 캐빈에 내연기관을 적용한 모델. 전문 클럽의 기간을 적용.","https://gurgelclube.org.br/site/modelos/modelos-g-800-1982-1988/",(),),
+ ("gurgel-br800","gurgel","구르젤","BR","br800","BR-800 계열","BR-800",1988,1991,"production","","","family","1988년 공개된 최종 양산형 계보. 1991년까지 제조사 카탈로그에서 확인되며 개별 차체 기간은 별도 확인.","https://gurgelclube.org.br/site/modelos/modelos-gurgel-br-800-1988-1991/",(),),
+ ("gurgel-supermini","gurgel","구르젤","BR","supermini","슈퍼미니","Supermini",1992,1995,"production","","","family","전문 클럽 연혁의 BR-800 후속 계열 기간.","https://gurgelclube.org.br/site/modelos/modelos-gurgel-supermini-1992-1995/",(),),
+ ("gurgel-carajas","gurgel","구르젤","BR","carajas","카라자스","Carajás",1984,1989,"production","","","family","전문 클럽 상세 페이지는 1984~1989년으로 분류하고 목록은 1994년으로 표기한다. 상충 기간 중 공통 확인 범위만 적용; 1990~1994년은 추가 조사.","https://gurgelclube.org.br/site/modelos/gurgel-carajas/",(),),
+ ("gurgel-xef","gurgel","구르젤","BR","xef","XEF","Xef",1983,1986,"production","","","family","전문 클럽 모델 연혁의 소형 승용차 기간. 1982년 공개와 생산 개시를 구분.","https://gurgelclube.org.br/site/modelos/",(),),
+ ("gurgel-motomachine","gurgel","구르젤","BR","motomachine","모토머신","Motomachine",1990,1992,"production","","","family","전문 클럽 모델 연혁의 기간.","https://gurgelclube.org.br/site/modelos/",(),),
  ("fso-warszawa-family","fso","FSO","PL","warszawa","바르샤바 계열","Warszawa",1951,1973,"production","","","family","1951년 GAZ M-20 기반 생산을 시작해 1973년 3월 30일 종료. M-20은 1964년까지 생산됐고 이후 223·224와 왜건·픽업 등이 이어졌다. 개별 차체 기간은 별도 확인.","https://www.fso-sa.com.pl/kim-jestesmy-rozszerzenie/",(("마지막 생산차 일련번호","254421","",),("생산 종료","1973년 3월 30일","",),),),
  ("fso-syrena-family","fso","FSO","PL","syrena","시레나 계열","Syrena",1957,1972,"production","","","family","1957년 FSO에서 초기 제작을 시작했고 1961년 본격적인 조립라인 생산을 시작했다. 1972년 FSM으로 생산을 이전했다. FSO 생산기간만 표시하며 FSM 생산 종료와 구분한다.","https://www.fso-sa.com.pl/kim-jestesmy-rozszerzenie/",(),),
  ("fso-125p-family","fso","FSO","PL","125p","폴스키 피아트 125p 계열","Polski Fiat 125p / FSO 125p",1967,1991,"production","","","family","1965년 피아트와 라이선스 계약을 체결하고 1967년 생산 시작. FSO 1500 및 FSO 125p로 판매명이 바뀌었지만 동일 계보로 관리한다. 1991년 6월 29일 마지막 차량 생산.","https://www.fso-sa.com.pl/kim-jestesmy-rozszerzenie/",(("마지막 생산차 일련번호","1445699","",),("생산 종료","1991년 6월 29일","",),),),
@@ -485,7 +513,7 @@ _GAP_RULES=(
   'https://www.media.stellantis.com/em-en/peugeot/press/peugeot-quadruple-anniversaries-recognised-in-may',()),
 )
 # The 202's known wartime interruption must not be filled merely from family endpoints.
-_GAP_EXCLUSIONS={'peugeot-202':frozenset((1943,1944))}
+_GAP_EXCLUSIONS={'peugeot-202':frozenset((1943,1944)), 'anadol-bocek':frozenset((1976,))}
 _GAP_BY_ID={r[0]:r for r in _GAP_RULES}
 _PRE_GAP_APPLY=apply_timeline
 _PRE_GAP_VEHICLE=timeline_vehicle
@@ -550,7 +578,8 @@ def dated_label(record):
     a,b=record['first_year'],record['last_year']
     kind=record['year_kind']
     if a==b:return f'{a}년 '+{'manufacture':'제작 확인','recorded':'차량 기록','introduction':'출시 기록','production':'생산 확인'}.get(kind,'기록')
-    if record.get('gap_rule')=='peugeot-202':return '1938~1942, 1945~1949년 생산 계보'
+    excluded=_GAP_EXCLUSIONS.get(record.get('gap_rule'),())
+    if excluded:return year_ranges_label(y for y in range(a,b+1) if y not in excluded)+' 생산 계보'
     return f'{a}~{b}년 생산 계보'
 
 def timeline_details(vid):
