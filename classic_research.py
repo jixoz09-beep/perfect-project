@@ -133,6 +133,8 @@ def _show_detail(st, row):
     st.subheader(row.get(NAME_KO) or row.get(NAME) or row[ID])
     st.caption(' · '.join(str(row.get(k)) for k in (ID, NAME, MAKER, COUNTRY, KIND) if row.get(k)))
     st.info('원자료 조사 기록입니다. 제작·기록연도와 판매·생산기간은 서로 다르며, 후보와 보조 근거는 차량 수에 포함하지 않습니다.')
+    from photo_registry import render as render_verified_photo
+    render_verified_photo(st, Path(__file__).resolve().parent, research_id=row[ID], detail=True)
     _show_fields(st,row,PERIODS)
     h,s,p = st.tabs(['역사','제원','출처·검증 상태'])
     with h:
