@@ -5322,6 +5322,10 @@ _AV19_BILINGUAL_ROWS = (
     ('daewoo','cielo','씨에로',('Cielo','씨에로')),
     ('daewoo','evanda','에반다',('Evanda','에반다')),
     ('daewoo','espero','에스페로',('Espero','에스페로')),
+    ('daewoo','statesman','스테이츠맨',('Statesman','스테이츠맨')),
+    ('daewoo','winstorm','윈스톰',('Winstorm','윈스톰')),
+    ('daewoo','gentra','젠트라',('Gentra','젠트라')),
+    ('daewoo','tosca','토스카',('Tosca','토스카')),
     ('chevrolet','spin','스핀',('Spin','스핀')),
     ('chevrolet','matiz','마티즈',('Matiz','마티즈')),
     ('honda','beat','비트',('Beat','비트')),
@@ -5395,4 +5399,4 @@ def normalize_catalog_model(brand,root,label,raw='',maker=''):
 for (_brand,_alias),_root in _AV19_EXACT_BILINGUAL.items():
     for _term in _maker_display_search_terms(_brand):
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
-_AV_V9_IDENTITY_VERSION += '-observed-bilingual-r9'
+_AV_V9_IDENTITY_VERSION += '-observed-bilingual-r9a'
