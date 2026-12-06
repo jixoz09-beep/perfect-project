@@ -5331,6 +5331,78 @@ _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
 # https://en.yutong.com/about/about-yutong/
 # https://www.neoplan.com/global/en/
 _AV19_AUDITED_MAKER_FIELDS = {
+    # https://www.sec.gov/Archives/edgar/data/1141263/000114420411045786/v231784_10ka.htm
+    ("raw-c2f83dd94c2c2816","이브이 이너베이선즈"): ("evinnovations","US","EV 이노베이션스","EV Innovations"), # 162 unresolved source records, audit 16007686480
+    # https://allcarindex.com/brand/united-states/fortunesport
+    ("raw-3642d4adf53e3868","에프오아르티유엔이에스피오아르티 브이이에스"): ("fortunesport","US","포춘스포트","FortuneSport VES"), # 70 unresolved source records, audit 16007686480
+    # https://www.allcarindex.com/brand/united-states/c-r-cheetah
+    ("raw-2823ea1f91ebf0b9","씨 - 아르 치터 레이스 카르즈"): ("crcheetah","US","C-R 치타","C-R Cheetah Race Cars"), # 68 unresolved source records, audit 16007686480
+    # https://vintranslate.com/make/international/
+    ("raw-d66edb7d5d9a3c45","지유엘엘더블유아이엔지 인터내서널 모터즈,."): ("gullwinginternational","US","걸윙 인터내셔널 모터스","Gullwing International Motors"), # 60 unresolved source records, audit 16007686480
+    # https://panoz.com/about/
+    ("raw-eb295fa7009478a6","패나즈"): ("panoz","US","파노즈","Panoz"), # 36 unresolved source records, audit 16007686480
+    # https://panoz.com/about/
+    ("raw-d66fd6b43c1f0df1","패나즈 오토 디베러프먼트"): ("panoz","US","파노즈","Panoz Auto Development"), # 8 unresolved source records, audit 16007686480
+    # https://group.tym.world/en/about-tym
+    ("raw-3867fcfa57fe6874","티와이엠"): ("tym","KR","TYM","TYM"), # 17 unresolved source records, audit 16007686480
+    # https://motomorini.eu/brand-history/
+    ("raw-5dfd94558dafc29e","모토 모리니"): ("motomorini","IT","모토 모리니","Moto Morini"), # 19 unresolved source records, audit 16007686480
+    # https://www.arielmotor.co.uk/our-history/
+    ("raw-0a2e4da8f53ff496","에리얼"): ("ariel","GB","아리엘","Ariel"), # 21 unresolved source records, audit 16007686480
+    # https://www.king-long.com/col5/list
+    ("raw-382bd0bce89a003f","킹 롱 지에이먼"): ("kinglong","CN","킹롱","Xiamen King Long"), # 16 unresolved source records, audit 16007686480
+    # https://www.king-long.com/col5/list
+    ("raw-930971313833440f","킹 롱"): ("kinglong","CN","킹롱","King Long"), # 7 unresolved source records, audit 16007686480
+    # https://www.hess-ag.ch/contact/hess-france.html?L=2
+    ("raw-a9dc1f59aa334ab1","헤스"): ("hess","CH","헤스","HESS"), # 14 unresolved source records, audit 16007686480
+    # https://www.audi.com/en/company-history-17227
+    ("raw-db8e99671d11c86e","호르히"): ("horch","DE","호르히","Horch"), # 7 unresolved source records, audit 16007686480
+    # https://www.renault-trucks.com/en/about-us
+    ("raw-e2b7db718126b827","르노트럭"): ("renaulttrucks","FR","르노 트럭","Renault Trucks"), # 7 unresolved source records, audit 16007686480
+    # https://www.aion.com.cn/show/about_us
+    ("raw-f40748791594188d","지에이씨 에이아이오엔"): ("aion","CN","아이온","GAC Aion"), # 8 unresolved source records, audit 16007686480
+    # https://www.aion.com.cn/show/about_us
+    ("raw-3328d7b980873bb4","에이아이오엔"): ("aion","CN","아이온","Aion"), # 7 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-677dd45f2cf33285","히노 자동차"): ("hino","JP","히노","Hino Motors"), # 9 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-b2024e2892439254","지리 자동차"): ("geely","CN","지리","Geely Auto"), # 9 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-e87611de4b51aedb","지네타 카스"): ("ginetta","GB","지네타","Ginetta Cars"), # 9 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-f749050ef0cc2bd5","모르건 모터"): ("morgan","GB","모건","Morgan Motor"), # 9 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-74cb3b275cda721b","드 토마소"): ("detomaso","IT","데 토마소","De Tomaso"), # 8 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-b50cb59f83399fbf","매트러 스포츠"): ("matra","FR","마트라","Matra Sports"), # 8 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-e0665997f88ecf93","스파이커 자동차"): ("spyker","NL","스파이커","Spyker Cars"), # 8 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-0810f3a21d51a433","재그아 카르즈 리미티드"): ("jaguar","GB","재규어","Jaguar Cars Limited"), # 7 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-36a038a361df0d5b","맥 트럭"): ("mack","US","맥","Mack Trucks"), # 7 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-2e1e3cc182ac7e22","이아르아이비에이"): ("eriba","DE","에리바","Eriba"), # 7 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-a1c4cddf8882c1e8","노블 오토모티브"): ("noble","GB","노블","Noble Automotive"), # 7 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-efdca1557062105b","더블유이에스티에프에이엘아이에이 모벌"): ("westfalia","DE","베스트팔리아","Westfalia Mobil"), # 7 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-7a507006938fc4fa","에이유티오씨에이아르에이브이에이엔에스 아르아이엠오아르 에스. 피. 에이"): ("rimor","IT","리모르","Autocaravans Rimor"), # 9 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-b19147eec1b71271","레일랜드 모터스"): ("leyland","GB","레이랜드","Leyland Motors"), # 10 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-a8b81eeb64dee4ce","어메러컨 모터즈"): ("amc","US","AMC","American Motors"), # 10 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-6d03edb9699b5f0e","칸코르드 아르이아이에스이엠오비아이엘이"): ("concorde","DE","콩코르데","Concorde Reisemobile"), # 8 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-065390407ff23164","티에이치 ! 엔케이"): ("think","NO","씽크","TH!NK"), # 22 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-02e26bb786ae0c9e","씨아이 엠오티오아르에이치오엠이"): ("ci","IT","씨아이","CI Motorhome"), # 10 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-f1c1a40baf83c60c","이소타 프라스키니"): ("isottafraschini","IT","이소타 프라스키니","Isotta Fraschini"), # 8 unresolved source records, audit 16007686480
+    # Exact alias in the audited source inventory of a known marque, with conflicting model evidence preserved.
+    ("raw-a615f932e8e6218f","데니스 스페서러스트 비히컬즈"): ("dennis","GB","데니스","Dennis Specialist Vehicles"), # 10 unresolved source records, audit 16007686480
     # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
     ("raw-611c366a71c5a514","에크스캐러버"): ("excalibur","US","엑스칼리버","Excalibur"), # 35 unresolved source records
     # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
@@ -6111,6 +6183,12 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r20'
 # https://www.corporate-rapido.com/en/recreational-vehicle_about-us_our-story.phtml
 # https://www.promobil.de/fahrzeuge/40-jahre-caravaning-industrie-reisemobil-markengeschichte/
 _AV19_COACH_SOURCE_FIELDS = (
+    ("raw-a113df6b7c3c2b6f","포르드 - 캐프런","capron","DE","카프론","Capron","ford"), # 9 unresolved source records, audit 16007686480
+    ("raw-96c784fdb358dc8d","시트론 - 버베리어","bavaria","FR","바바리아","Bavaria","citroen"), # 8 unresolved source records, audit 16007686480
+    ("raw-f6db5aec4acd9fbc","브이더블유 - 더블유이에스티에프에이엘아이에이","westfalia","DE","베스트팔리아","Westfalia","volkswagen"), # 8 unresolved source records, audit 16007686480
+    ("raw-c1f7be6909e43378","포르드 - 이유아르에이 - 모벌","euramobil","DE","유라 모빌","Eura Mobil","ford"), # 7 unresolved source records, audit 16007686480
+    ("raw-c27e4715ab0c5299","파이애트/ 채런저","challenger","FR","챌린저","Challenger","fiat"), # 7 unresolved source records, audit 16007686480
+    ("raw-cd97f12dc872f287","파이애트/ 씨에이치에이유에스에스오엔","chausson","FR","쇼송","Chausson","fiat"), # 7 unresolved source records, audit 16007686480
     ("raw-071e4ecf02c52ba0","파이애트 - 이유아르에이 - 모벌","euramobil","DE","유라 모빌","Eura Mobil","fiat"), # 37 unresolved source records, audit 16007541499
     ("raw-d022bb6421372cf0","파이애트 - 캐프런","capron","DE","카프론","Capron","fiat"), # 30 unresolved source records, audit 16007541499
     ("raw-af6281387062b3fb","러노 - 노즈","knaus","DE","크나우스","Knaus","renault"), # 29 unresolved source records, audit 16007541499
@@ -6205,4 +6283,4 @@ _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r24'
 
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
 
-_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r26'
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r27'
