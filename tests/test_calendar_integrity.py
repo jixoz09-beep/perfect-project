@@ -209,7 +209,7 @@ class CalendarIntegrity(unittest.TestCase):
                 self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
             for y in (a-1,b+1):
                 self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
-        self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-lk-s-intro')),'출시·공개 기록')
+        self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-lk-s-intro')),'생산기간 근거')
         self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-skoda-superb640-family')),'생산기간 근거')
     def test_turkey_romania_brazil_gap_ranges(self):
         for key,a,b,country in (("anadol-a1-mk1",1966,1972,"TR",),("anadol-a1-mk2",1972,1975,"TR",),("anadol-a2-mk1",1971,1972,"TR",),("anadol-a2-mk2",1972,1975,"TR",),("anadol-a2-sl",1976,1981,"TR",),("anadol-stc16",1973,1975,"TR",),("anadol-sv1600",1973,1981,"TR",),("anadol-bocek",1975,1977,"TR",),("anadol-a8",1981,1984,"TR",),("otosan500-early",1971,1975,"TR",),("otosan500-fl",1976,1986,"TR",),("otosan600d",1987,1991,"TR",),("aro-ims57",1957,1959,"RO",),("aro-ims59",1959,1963,"RO",),("aro-m461",1964,1969,"RO",),("aro-m461c",1969,1975,"RO",),("aro-24",1972,2006,"RO",),("aro-10-intro",1980,1980,"RO",),("gurgel-qt",1969,1971,"BR",),("gurgel-bugato",1970,1971,"BR",),("gurgel-x10",1975,1977,"BR",),("gurgel-x12",1975,1995,"BR",),("gurgel-g800",1982,1988,"BR",),("gurgel-br800",1988,1991,"BR",),("gurgel-supermini",1992,1995,"BR",),("gurgel-carajas",1984,1989,"BR",),("gurgel-xef",1983,1986,"BR",),("gurgel-motomachine",1990,1992,"BR",),):
@@ -256,6 +256,12 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','sale':'판매 확인'}[basis])
         for y in range(1994,2018):self.assertTrue(any(r['origin_code']=='MY' for r in apply_timeline([], '',y)))
+    def test_historic_museum_coverage(self):
+        for key,a,b,country,basis in (("spyker-5hp-1900",1900,1900,"NL","manufacture",),("spyker-1216-1905",1905,1905,"NL","manufacture",),("spyker-1418-1906",1906,1906,"NL","manufacture",),("spyker-1522-1907",1907,1907,"NL","manufacture",),("spyker-7hp-1912",1912,1912,"NL","manufacture",),("spyker-c1-1919",1919,1919,"NL","manufacture",),("spyker-c4-coupe-1922",1922,1922,"NL","manufacture",),("spyker-c4-torpedo-1924",1924,1924,"NL","manufacture",),("eysink-1012-1912",1912,1912,"NL","manufacture",),("wartburg-311312",1955,1966,"DD","production",),("wartburg-353-family",1966,1988,"DD","production",),("wartburg-13-family",1988,1991,"DD","production",),("ifa-f9-eisenach",1953,1955,"DD","production",),("fiat-topolino-family",1936,1955,"IT","production",),("fiat-508-balilla-intro",1932,1932,"IT","introduction",),("fiat-508c-intro",1937,1937,"IT","introduction",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','manufacture':'제작 확인'}[basis])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
