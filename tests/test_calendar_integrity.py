@@ -262,6 +262,12 @@ class CalendarIntegrity(unittest.TestCase):
             for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','manufacture':'제작 확인'}[basis])
+    def test_early_italian_belgian_records(self):
+        for key,a,b,country,basis in (("fiat-8hp",1901,1902,"IT","production",),("fiat-1216hp",1901,1902,"IT","production",),("ceirano-5hp",1901,1901,"IT","production",),("fiat-1824hp",1907,1908,"IT","production",),("itala-3545hp-family",1907,1915,"IT","production",),("aquilaitaliana-2530hp",1909,1912,"IT","production",),("fiat-zeroa",1913,1915,"IT","production",),("lancia-lambda-family",1923,1931,"IT","production",),("lancia-beta-early-intro",1909,1909,"IT","introduction",),("lancia-gamma-early-intro",1910,1910,"IT","introduction",),("lancia-delta-early-intro",1911,1911,"IT","introduction",),("lancia-kappa-early-intro",1919,1919,"IT","introduction",),("lancia-aprilia-first",1937,1939,"IT","production",),("lancia-aprilia-second",1939,1949,"IT","production",),("fiat-525ss",1929,1931,"IT","production",),("fn-victoria35-1900",1900,1900,"BE","manufacture",),("fn-1500s-1925",1925,1925,"BE","manufacture",),("minerva-oo-1921",1921,1921,"BE","manufacture",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','manufacture':'제작 확인'}[basis])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
