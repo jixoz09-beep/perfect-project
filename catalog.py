@@ -5914,3 +5914,85 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r18'
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r19'
 
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r20'
+
+# V19.21: exact coachbuilder source fields, from completed audit 47690226289.
+# Original source keys, maker labels and model samples were compared; an
+# explicit base-chassis make does not contradict the finished motorhome make.
+# Preserve any already identified independent brand and competing coachbuilder.
+# https://www.erwinhymergroup.com/en/company/milestones
+# https://about.adria-mobil.com/history
+# https://www.mclouis.com/mclouis/
+# https://trigano.com/en/the-group/history/
+# https://www.carthago.com/en/about-us/
+# https://www.corporate-rapido.com/en/recreational-vehicle_about-us_our-story.phtml
+# https://www.promobil.de/fahrzeuge/40-jahre-caravaning-industrie-reisemobil-markengeschichte/
+_AV19_COACH_SOURCE_FIELDS = (
+    ("raw-6443f06fdc12ac16","파이애트 - 디이티에이치엘이에프에프에스","dethleffs","DE","데틀레프스","Dethleffs","fiat"), # 640 unresolved observations
+    ("raw-c41f5e28d6d7c31a","파이애트 - 비유아르에스티엔이아르","buerstner","DE","뷔르스트너","Bürstner","fiat"), # 278 unresolved observations
+    ("raw-539137dad6ae750a","파이애트 - 하이머","hymer","DE","하이머","Hymer","fiat"), # 249 unresolved observations
+    ("raw-0db3e3580f9c1dc6","파이애트 - 아드리어","adria","SI","아드리아","Adria","fiat"), # 201 unresolved observations
+    ("raw-d0748471b0b84b2b","파이애트 - 엘엠씨","lmc","DE","LMC","LMC","fiat"), # 183 unresolved observations
+    ("raw-198825d0af79024f","파이애트 - 노즈","knaus","DE","크나우스","Knaus","fiat"), # 147 unresolved observations
+    ("raw-155c3461eaa96f86","파이애트 - 에이디아르아이에이티아이케이","adria","SI","아드리아","Adriatik","fiat"), # 109 unresolved observations
+    ("raw-3fb8208356dc858b","포르드 - 하비","hobby","DE","호비","Hobby","ford"), # 71 unresolved observations
+    ("raw-0aaa1c3ad541e9e9","파이애트 - 엠씨엘오유아이에스","mclouis","IT","맥루이스","McLouis","fiat"), # 56 unresolved observations
+    ("raw-e45af9eb24217cc1","파이애트 - 하비","hobby","DE","호비","Hobby","fiat"), # 53 unresolved observations
+    ("raw-2657f8d4851a09b0","파이애트 - 엠오비아이엘브이이티티에이","mobilvetta","IT","모빌베타","Mobilvetta","fiat"), # 47 unresolved observations
+    ("raw-91f2934af5afe9d3","포르드 - 아르아이엠오아르","rimor","IT","리모르","Rimor","ford"), # 45 unresolved observations
+    ("raw-0357012785d26cd4","포르드 - 디이티에이치엘이에프에프에스","dethleffs","DE","데틀레프스","Dethleffs","ford"), # 36 unresolved observations
+    ("raw-218ef3b87795054a","파이애트 - 씨에이아르티에이치에이지오","carthago","DE","카르타고","Carthago","fiat"), # 34 unresolved observations
+    ("raw-cebe346f546493d0","포르드 - 하이머","hymer","DE","하이머","Hymer","ford"), # 34 unresolved observations
+    ("raw-9531fa283681ac32","파이애트 - 아드리어 모벌","adria","SI","아드리아","Adria Mobil","fiat"), # 30 unresolved observations
+    ("raw-27dd84bceb2ad166","파이애트 - 아르에이피아이디오","rapido","FR","라피도","Rapido","fiat"), # 22 unresolved observations
+    ("raw-aaf75c5d89a0f1fb","파이애트 - 씨에이치에이유에스에스오엔","chausson","FR","쇼송","Chausson","fiat"), # 20 unresolved observations
+    ("raw-cc6783fd5f266a39","파이애트 - 채런저","challenger","FR","챌린저","Challenger","fiat"), # 19 unresolved observations
+    ("raw-40c51d0903ea7586","파이애트 - 에프아르에이엔케이아이에이","frankia","DE","프랑키아","Frankia","fiat"), # 18 unresolved observations
+    ("raw-38ecfa84a6da4600","파이애트 - 에이디아르아이에이엠오비아이엘","adria","SI","아드리아","Adria Mobil","fiat"), # 14 unresolved observations
+    ("raw-53685c51d0ce19b0","포르드 디이티에이치엘이에프에프에스","dethleffs","DE","데틀레프스","Dethleffs","ford"), # 12 unresolved observations
+    ("raw-33275b1bad159888","머세이디즈 - 하이머","hymer","DE","하이머","Hymer","mercedesbenz"), # 11 unresolved observations
+    ("raw-f77a50d54a2dcd37","파이애트 - 아르아이엠오아르","rimor","IT","리모르","Rimor","fiat"), # 9 unresolved observations
+    ("raw-0745ed8706fe6b55","시트론 - 하이머","hymer","DE","하이머","Hymer","citroen"), # 9 unresolved observations
+    ("raw-27ab02176c79c42a","포르드 - 엘엠씨","lmc","DE","LMC","LMC","ford"), # 9 unresolved observations
+)
+_AV19_COACH_LOOKUP={(key,_av14_key(label)):(brand,chassis)
+    for key,label,brand,origin,ko,en,chassis in _AV19_COACH_SOURCE_FIELDS}
+_AV19_COACH_BRANDS={x[2] for x in _AV19_COACH_SOURCE_FIELDS}
+for _key,_label,_brand,_origin,_ko,_en,_chassis in _AV19_COACH_SOURCE_FIELDS:
+    _AV_KNOWN_BRANDS.setdefault(_brand,_origin)
+    _AV_MAKER_NAMES.setdefault(_brand,_ko)
+    _AV_DISPLAY_BRANDS.setdefault(_brand,_ko)
+    _AV_GLOBAL_MODEL_PREFIXES.setdefault(_brand,[]).extend([_en])
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_en),set()).add(_brand)
+# Keep competitors distinct even when their base vehicle is identical.
+_AV19_COACH_OTHER_NAMES={
+    'poessl':('PÖSSL','POESSL','P O S S L','GLOBECAR'),
+    'sunlight':('SUNLIGHT',),'sunliving':('SUN LIVING',),
+    'eriba':('ERIBA',),'weinsberg':('WEINSBERG',),
+    'elnagh':('ELNAGH',),'rollerteam':('ROLLER TEAM',),
+    'capron':('CAPRON',),'carado':('CARADO',),
+}
+for _key,_label,_brand,_origin,_ko,_en,_chassis in _AV19_COACH_SOURCE_FIELDS:
+    _AV19_COACH_OTHER_NAMES.setdefault(_brand,tuple())
+    if _en not in _AV19_COACH_OTHER_NAMES[_brand]:
+        _AV19_COACH_OTHER_NAMES[_brand] += (_en,)
+_AV19_COACH_PATTERNS={
+    brand:tuple(re.compile(r'(?<!\w)'+re.escape(name)+r'(?!\w)',re.I) for name in names)
+    for brand,names in _AV19_COACH_OTHER_NAMES.items()
+}
+_AV19_PRE_COACH_CHOOSE=_av14_choose_brand
+def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
+    prior=_AV19_PRE_COACH_CHOOSE(source_maker,display_name,raw_model,model_ko)
+    if prior:return prior
+    hit=_AV19_COACH_LOOKUP.get((str(source_maker).casefold(),_av14_key(display_name)))
+    if not hit:return None
+    brand,chassis=hit
+    explicit={_av13_find_explicit_prefix(name) for name in (raw_model,model_ko)}-{None}
+    if explicit-{brand,chassis}:return None
+    names=str(raw_model or '')+' '+str(model_ko or '')
+    if any(pattern.search(names) for other,patterns in _AV19_COACH_PATTERNS.items()
+           if other!=brand for pattern in patterns):return None
+    return brand
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+_av19_compact_patterns.cache_clear()
+_AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r21'
