@@ -268,6 +268,21 @@ _PUG_SOURCE=_PUG+'kleinwagen-von-peugeot-erfolgsgeschichte-der-20-baureihe-mit-m
 _GAP_RULES=(
  # key, maker key, Korean maker, country, model root, Korean model, raw name,
  # start, end, basis, body, Korean body, scope, history, source, specs
+ ('ford-model-a','ford','포드','US','modela','모델 A','Model A',1927,1931,'production','','','family',
+  '1927년 말 생산을 시작한 모델 T 후속 승용차. 1928년형과 생산 개시를 구분한다.',
+  'https://www.thehenryford.org/collections/explore/artifact/236623',()),
+ ('austin-seven','austin','오스틴','GB','seven','세븐','Seven',1922,1939,'production','','','family',
+  '1922년 롱브리지에서 생산을 시작한 소형차 계보. 1939년 종료됐다. 개별 차체 생산기간은 별도 확인 대상이다.',
+  'https://www.londonmuseum.org.uk/collections/v/object-721192/car-motor-car/',()),
+ ('citroen-type-a','citroen','시트로엥','FR','typea','10 HP 타입 A','10 HP Type A',1919,1921,'production','','','family',
+  '1919년 등장한 시트로엥의 초기 양산차 계보. B2와 구분한다.',
+  'https://www.citroenorigins.com/en/cars/10-hp-type',()),
+ ('renault-type-nn','renault','르노','FR','nn','타입 NN','Type NN',1924,1929,'production','','','family',
+  '1924년 파리 모터쇼에서 공개된 6CV 계열의 후속 모델. 1929년까지 생산됐다.',
+  'https://theoriginals.renault.com/en/type-nn',()),
+ ('toyoda-aa','toyota','토요타','JP','aa','AA형 승용차','Model AA',1936,1942,'production','sedan','세단','body',
+  '토요타 최초의 양산 승용차. 제조사 기록에 따르면 1936년 공개됐고 1942년까지 1,404대가 생산됐다.',
+  'https://www.toyota-global.com/company/history_of_toyota/75years/vehicle_lineage/car/id60011174/',(('생산량','1404','대'),('초기 판매가(나고야)','3350','엔'))),
  ('ford-model-t','ford','포드','US','modelt','모델 T','Model T',1908,1927,'production','','','family',
   '1908년 판매를 시작한 포드의 대량생산 자동차. 1927년 생산 종료까지 2단 유성기어 변속기를 사용했다.',
   _FORD_SOURCE, (('변속기','2단 유성기어',''),)),
@@ -331,7 +346,7 @@ def apply_timeline(rows,query,year,strict=False):
         card=_gap_card(rule)
         if not card['first_year']<=year<=card['last_year'] or year in _GAP_EXCLUSIONS.get(rule[0],()):continue
         hay=norm(' '.join((card['maker_key'],card['maker_ko'],card['raw_model'],card['model_ko'])))
-        if not all(norm(word) in hay for word in str(query or '').split() if norm(word)):continue
+        if norm(query) and norm(query) not in hay:continue
         if any(_gap_match(card,r) for r in result):continue
         card['year']=year
         result.append(card)
@@ -356,6 +371,7 @@ def timeline_details(vid):
     specs=[{'label_ko':k,'value':v,'unit':u} for k,v,u in rule[15]]
     specs.insert(0,{'label_ko':'연도 근거','value':dated_label(c),'unit':''})
     sources=[{'url':rule[14],'label_ko':'제조사·박물관 원자료'}]
+    if rule[0]=='ford-model-a':sources.append({'url':_THF+'artifact/21184','label_ko':'모델 A 엔진 및 1928~1931년형 자료'})
     if rule[0]=='ford-model-t':sources.append({'url':_THF+'artifact/88714','label_ko':'모델 T 변속기 자료'})
     if rule[0]=='peugeot-202':sources.append({'url':'https://www.lanemotormuseum.org/collection/cars/item/peugeot-202-berline/','label_ko':'전쟁기 중단 및 생산기간'})
     return {'history_ko':rule[13], 'specifications':specs,'sources':sources}

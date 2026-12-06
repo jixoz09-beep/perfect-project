@@ -191,6 +191,7 @@ def run(c, ic, output=Path("catalog-name-audit")):
             if len(ids)>1:
                 emit('historical_same_name_source_review','history_source',dict(origin_code=country,maker_key=brand,year=year,av_root=key),json.dumps(sorted(ids),ensure_ascii=False))
         scan_cards([card for card, years in ic._cards.values()],"history_all")
+        annual_country = defaultdict(Counter)
         # Every annual view, including history-only years and records in the
         # future that the checked-in source explicitly contains.
         years=set(range(1769,2027))
@@ -201,10 +202,26 @@ def run(c, ic, output=Path("catalog-name-audit")):
         years.update(row["year"] for row in sales if row.get("year") is not None)
         for year in sorted(years):
             rows=ic.annual_records("",year,False)
+            annual_country[year].update(r.get("origin_code") or "UNKNOWN" for r in rows)
             scan_cards(rows,"annual",year,check_english=False)
             counts["annual_years_scanned"] += 1
             if year%25==0 or year==max(years):
                 print("ANNUAL AUDIT",year,"cards",counts["annual_cards_scanned"],flush=True)
+        countries=sorted({country for counter in annual_country.values() for country in counter} - {"UNKNOWN"})
+        with (output/'country_year_coverage.tsv').open('w',encoding='utf-8',newline='') as file:
+            out=csv.writer(file,delimiter='\t')
+            out.writerow(('country','year','visible_cards','status'))
+            for country in countries:
+                active=[y for y in sorted(years) if annual_country[y][country]]
+                for y in sorted(years):
+                    n=annual_country[y][country]
+                    status='recorded' if n else 'no_verified_record'
+                    if not n and active and active[0]<y<active[-1]:
+                        status='interior_gap_review'
+                        counts['country_year_interior_gap_candidates']+=1
+                    out.writerow((country,y,n,status))
+                    counts['country_year_cells_scanned']+=1
+        print('COUNTRY YEAR COVERAGE',counts['country_year_cells_scanned'],counts['country_year_interior_gap_candidates'],flush=True)
         counts['latin_distinct_families_or_labels'] = len(latin_families)
         counts['source_maker_label_key_combinations'] = len(maker_inventory)
         with (output/'makers.tsv').open('w',encoding='utf-8',newline='') as file:

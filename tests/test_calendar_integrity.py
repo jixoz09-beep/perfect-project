@@ -47,6 +47,14 @@ class CalendarIntegrity(unittest.TestCase):
         self.assertFalse(apply_timeline([],'Model T',1928))
         row={'vehicle_id':'existing','maker_key':'ford','origin_code':'US','av_root':'modelt','raw_model':'Model T Touring','av_body':'touring'}
         self.assertEqual(apply_timeline([row],'Model T',1922),[row])
+    def test_verified_country_ranges(self):
+        for term,start,end,country in (
+            ('Model A',1927,1931,'US'),('Austin Seven',1922,1939,'GB'),
+            ('Type NN',1924,1929,'FR'),('10 HP Type A',1919,1921,'FR'),
+            ('Model AA',1936,1942,'JP')):
+            for year in range(start,end+1):
+                self.assertTrue(any(r['origin_code']==country for r in apply_timeline([],term,year)),(term,year))
+        self.assertFalse(apply_timeline([],'Model T',1928))
     def test_peugeot_period_gap(self):
         for year in (1938,1942,1945,1949):
             self.assertTrue(any(r['vehicle_id']=='AVTIMELINE-peugeot-202' for r in apply_timeline([],'Peugeot 202',year)))
