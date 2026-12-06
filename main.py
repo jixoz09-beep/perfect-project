@@ -19,9 +19,6 @@ def enter(page):
     st.session_state["_av_home_visited"] = True
     st.session_state["_av_intro_requested"] = False
 
-def replay():
-    st.session_state["_av_intro_requested"] = True
-
 if st.session_state.get("_av_page", "home") == "home":
     # The opening images and movie are delivered directly to the browser.
     # No catalog, photo archive, simulator, temporary package or DB is opened.
@@ -44,7 +41,6 @@ if st.session_state.get("_av_page", "home") == "home":
                 a.button("기능 1 · 세계 자동차 탐색", on_click=enter, args=("explore",), width="stretch")
                 b.button("기능 2 · 자동차 제작", on_click=enter, args=("workshop",), width="stretch")
                 c.button("기능 3 · 바로 주행", on_click=enter, args=("drive",), width="stretch")
-                st.button("오프닝 영상 재생", on_click=replay, key="av_intro_replay")
     except (OSError, ValueError):
         # A working menu remains available even if an opening asset is missing.
         st.title("AUTOVERSE")
