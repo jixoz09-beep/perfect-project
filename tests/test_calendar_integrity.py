@@ -162,6 +162,18 @@ class CalendarIntegrity(unittest.TestCase):
             self.assertTrue(any(r['origin_code']=='AU' for r in apply_timeline([], '', y)))
         for y in range(1960,2015):
             self.assertTrue(any(r['origin_code']=='IN' for r in apply_timeline([], '', y)))
+    def test_additional_gap_intervals(self):
+        cases=(("holden-fc",1958,1960,"AU"),("dacia-1100",1968,1972,"RO"),("gaz-m21-first",1956,1958,"RU"),("gaz-m21-second",1958,1962,"RU"),("gaz-m21-third",1962,1970,"RU"),("gaz-24-family",1970,1985,"RU"),("lada-2101-family",1970,1988,"RU"),("lada-2107",1982,2012,"RU"))
+        for key,a,b,country in cases:
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y) if r['origin_code']==country})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+        for y in range(1946,2013):
+            self.assertTrue(any(r['origin_code']=='RU' for r in apply_timeline([], '', y)),y)
+        for y in range(1948,1992):
+            self.assertTrue(any(r['origin_code']=='AU' for r in apply_timeline([], '', y)),y)
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
