@@ -287,6 +287,13 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),'생산기간 근거')
             self.assertTrue(timeline_details(vid)['sources'])
+    def test_praga_tatra_historic_periods(self):
+        for key,a,b,basis in (("praga-charon-family",1907,1911,"production",),("praga-grand-family",1912,1932,"production",),("praga-alfa-family",1913,1942,"production",),("praga-piccolo-family",1924,1941,"production",),("praga-lady-family",1935,1946,"production",),("praga-golden-early",1934,1935,"production",),("praga-golden-late",1937,1938,"production",),("praga-baby-cabrio-1934",1934,1934,"manufacture",),("tatra-11-intro",1923,1923,"introduction",),("tatra-v570-1933",1933,1933,"manufacture",),("tatra-57-first-family",1931,1935,"production",),("tatra-77a-1937",1937,1937,"manufacture",),("tatra-87-family",1936,1950,"production",),("tatra-97-family",1937,1939,"production",),("tatra-600-family",1947,1952,"production",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']=='CZ'})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록'}[basis])
+            self.assertTrue(timeline_details(vid)['sources'])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
