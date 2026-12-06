@@ -225,6 +225,18 @@ class IntegratedCatalog:
             merged=self._merge_periods(confirmed_calendar_rows(base,year),
                                        confirmed_calendar_rows(extra,year))
             merged=confirmed_calendar_rows(apply_timeline(merged,query,year,False),year)
+            # Exact overlapping first-generation Mirai records. The original
+            # source and official calendar sale evidence remain separately stored.
+            # https://global.toyota/en/newsroom/toyota/22740159.html
+            # https://global.toyota/en/newsroom/toyota/33558148.html
+            if year==2014:
+                source_id='AV-40A0350E5810EF7A350E'
+                sale_id='AVSALE-d06a80a4f9646830a0b19620'
+                ids={r['vehicle_id'] for r in merged}
+                if {source_id,sale_id} <= ids:
+                    merged=[{**r,'annual_sale_id':sale_id,'av_body':'sedan','kept_gen':'gen1'}
+                            if r['vehicle_id']==source_id else r
+                            for r in merged if r['vehicle_id']!=sale_id]
         return tuple(sorted(merged,key=lambda r:(r['maker_ko'],r['model_ko'],r['vehicle_id'])))
 
     def annual_country_counts(self,query,year,strict_model=False):
