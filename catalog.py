@@ -5353,6 +5353,26 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ("raw-ae20014aceb9ed68","제이이엘씨지"): ("jelcz","PL","옐치","Jelcz"),  # 54 unresolved observations in completed audit
     # https://www.britishtransportationmuseum.org/automotive-collection-1/1967-daimler-sovereign
     ("raw-c2d09babae460484","다임러 컴퍼니"): ("daimler","GB","다임러","Daimler Company"),  # 24 unresolved observations in completed audit
+    # https://www.excaliburclassics.com/the-excalibur-story/
+    ("raw-d7a5ae40ea2b64eb","에크스캐러버 오터모빌"): ("excalibur","US","엑스칼리버","Excalibur Automobile"),  # 148 unresolved observations
+    # https://www.nhtsa.gov/interpretations/nht93-236
+    ("raw-d8fe5e2a0ddbf296","에스오엘이씨티아르아이에이"): ("solectria","US","솔렉트리아","Solectria"),  # 89 unresolved observations
+    # https://www.levc.com/company/history/
+    ("raw-a7fe4eefeb3ac35d","씨에이아르비오디아이이에스"): ("carbodies","GB","카바디스","Carbodies"),  # 67 unresolved observations
+    # https://www.tgb.com.tw/about-us
+    ("raw-3eda7e910878f07d","티지비"): ("tgb","TW","TGB","Taiwan Golden Bee"),  # 49 unresolved observations
+    # https://www.ffve.org/carte/ancienne-usine-lorraine-dietrich
+    ("raw-fbbf4694bbe2cd13","러에인 - 디트리크"): ("lorrainedietrich","FR","로렌 디트리히","Lorraine-Dietrich"),  # 62 unresolved observations
+    # https://timdutton.com/history/
+    ("raw-ca2e845a3726a20d","더턴"): ("dutton","GB","더튼","Dutton"),  # 73 unresolved observations
+    # https://www.pilgrimv8.co.uk/history/
+    ("raw-d08e1391c6e434d9","필그럼"): ("pilgrim","GB","필그림","Pilgrim"),  # 85 unresolved observations
+    # https://trigano.com/en/brand/our-activities/motorhome/font-vendome/
+    ("raw-09f1535998dfa5a3","판트 벤돔"): ("fontvendome","FR","퐁 방돔","Font Vendôme"),  # 50 unresolved observations
+    # https://www.mclouis.com/mclouis/
+    ("raw-83398eb07ed2d34a","엠씨 루이스 스파"): ("mclouis","IT","맥루이스","McLouis"),  # 54 unresolved observations
+    # https://www.erwinhymergroup.com/de/marken/etrusco
+    ("raw-8e73c01cb4889336","이티아르유에스씨오"): ("etrusco","DE","에트루스코","Etrusco"),  # 119 unresolved observations
     # Exact source fields, audited against maker inventory 47690226289.
     # https://media.cnh.com/ASIA-PACIFIC-English/new-holland-agriculture/nha-history/new-holland-agriculture-history/s/8932d30e-801c-450e-9009-5d6e4a553e54
     ("raw-f88f96e60f4d36ac","누 하런드"): ("newholland","US","뉴홀랜드","New Holland"),  # 382 previously unresolved records
@@ -5840,3 +5860,5 @@ _av19_prefixes.cache_clear()
 _av19_prefix_patterns.cache_clear()
 _av19_compact_patterns.cache_clear()
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r17'
+
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r18'
