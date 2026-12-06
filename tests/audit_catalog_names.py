@@ -74,6 +74,8 @@ def run(c, ic, output=Path("catalog-name-audit")):
     }
     target_results = defaultdict(Counter)
     target_rows = []
+    unresolved_rows = []
+    rule_outcomes = Counter()
     assert sum(n for _,n in target_1096.values()) == 1096
     with (output / "findings.tsv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, delimiter="\t")
@@ -199,6 +201,7 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 coach=getattr(c,"_AV19_COACH_LOOKUP",{}).get((str(source_maker).casefold(),c._av14_key(source_label)))
                 if coach:
                     expected,chassis=coach
+                    rule_outcomes[(source_maker,source_label,'coachbuilder',expected,brand,country)] += 1
                     counts["coachbuilder_source_rows"] += 1
                     if brand==expected:
                         counts["coachbuilder_resolved_rows"] += 1
@@ -224,6 +227,7 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 pair=(str(source_maker).casefold(),c._av14_key(source_label))
                 intended=c._AV19_AUDITED_MAKER_PAIRS.get(pair)
                 if intended:
+                    rule_outcomes[(source_maker,source_label,'maker_alias',intended,brand,country)] += 1
                     counts["audited_maker_source_rows"] += 1
                     if brand==intended:
                         counts["audited_maker_resolved_rows"] += 1
@@ -235,6 +239,7 @@ def run(c, ic, output=Path("catalog-name-audit")):
                     emit("missing_source_model","source",row)
                 if brand == "unidentified":
                     counts["unresolved_maker_source_rows"] += 1
+                    unresolved_rows.append((vid,year,source_maker,source_label,raw,ko,root,body,gen,face,gid,country))
                 if raw and cleaned(brand,raw,source_label) != raw.strip():
                     counts["source_raw_maker_prefix_rows"] += 1
                 if ko and cleaned(brand,ko,source_label) != ko.strip():
@@ -269,6 +274,17 @@ def run(c, ic, output=Path("catalog-name-audit")):
             assert sum(actual.values()) >= baseline, (key,baseline,actual)
         (output/"target_1096_summary.json").write_text(json.dumps(summary_1096,ensure_ascii=False,indent=2),encoding="utf-8")
         print("TARGET_1096_RECOVERY",json.dumps(summary_1096,ensure_ascii=False),flush=True)
+        assert len(unresolved_rows) == counts['unresolved_maker_source_rows']
+        with (output/'unresolved_maker_rows.tsv').open('w',encoding='utf-8',newline='') as file:
+            out=csv.writer(file,delimiter='\t')
+            out.writerow(('vehicle_id','source_year','source_maker_key','source_maker_label','raw_model','model_ko','root','body','generation','facelift','group_id','resolved_origin'))
+            out.writerows(sorted(unresolved_rows,key=lambda row:(str(row[2]),str(row[4]),str(row[0]))))
+        with (output/'maker_rule_outcomes.tsv').open('w',encoding='utf-8',newline='') as file:
+            out=csv.writer(file,delimiter='\t')
+            out.writerow(('source_maker_key','source_maker_label','rule_type','expected_brand','actual_brand','origin','source_rows'))
+            for fields,n in sorted(rule_outcomes.items(),key=lambda item:str(item[0])):
+                out.writerow((*fields,n))
+        assert sum(rule_outcomes.values()) == counts['audited_maker_source_rows'] + counts['coachbuilder_source_rows']
         print("EXHAUSTIVE SOURCE SCAN", json.dumps(dict(counts),ensure_ascii=False),flush=True)
 
         full = c.search("",None,None,None,False,False,1,None)["rows"]
