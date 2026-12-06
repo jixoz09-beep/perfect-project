@@ -4882,3 +4882,100 @@ def database_path():
 def _av_index_path_v4():
     if _use_prebuilt():return _prebuilt_sqlite('index')
     return _LOCAL_DISPLAY_INDEX()
+
+
+
+# V19.4: use conventional alphanumeric model marks, not phonetic spellings.
+# The existing Korean phonetic labels remain searchable aliases. Only known,
+# exact model families are affected; body and version names remain separate.
+_AV19_CODE_LABELS = {}
+for _brand, _codes in {
+    'audi': 'A3 A4 A5 A6 A7 A8 Q2 Q3 Q4 Q5 Q6 Q7 Q8 TT R8',
+    'bmw': 'X1 X2 X3 X4 X5 X6 X7 i3 i4 i5 i7 iX iX1',
+    'lexus': 'ES IS LS RX NX UX GX LX RC LC',
+    'volvo': 'XC40 XC60 XC90 S60 S90 V60 V90',
+    'genesis': 'G70 G80 G90 GV70 GV80',
+    'mercedesbenz': 'CLA CLS GLA GLB GLC GLE GLS EQE EQS EQA EQB',
+    'subaru': 'BRZ WRX',
+    'honda': 'NSX S2000',
+    'nissan': 'GT-R',
+    'mazda': 'CX-3 CX-5 CX-30 CX-50 CX-60 CX-90 MX-5',
+    'volkswagen': 'ID.3 ID.4 ID.5 ID.7',
+    'ford': 'F-150',
+    'porsche': '911',
+    'toyota': 'RAV4 C-HR bZ4X GR86 86',
+    'peugeot': '208 2008 308 3008 5008',
+    'citroen': 'C3 C4 C5',
+    'renaultsamsung': 'SM3 SM5 SM6 SM7 QM3 QM5 QM6 XM3',
+    'renaultkorea': 'SM3 SM5 SM6 QM6 XM3',
+}.items():
+    for _code in _codes.split():
+        _root = _AV_V10_ALIASES.get((_brand, _av_v10_token(_code)), _av_v10_token(_code))
+        if (_brand, _root) in _AV_V10_LABELS:
+            _AV19_CODE_LABELS[(_brand, _root)] = _code
+            _AV_V10_LABELS[(_brand, _root)] = _code
+            _AV_V10_ALIASES.setdefault((_brand, _av_v10_token(_code)), _root)
+
+_AV19_NORMALIZE_BEFORE_CODES = normalize_catalog_model
+
+def normalize_catalog_model(brand, root, label, raw='', maker=''):
+    result = _AV19_NORMALIZE_BEFORE_CODES(brand, root, label, raw, maker)
+    canonical = _AV19_BRAND_KEYS.get(_av_v10_token(brand), brand)
+    alias = _av_v10_token(result)
+    exact = _AV_V10_ALIASES.get((canonical, alias))
+    expected = _AV_V10_ALIASES.get((canonical, _av_v10_token(root)), root)
+    if exact and (not expected or expected == exact):
+        return _AV19_CODE_LABELS.get((canonical, exact), result)
+    return result
+
+# Existing catalogue maker labels are also exact source-maker aliases. Before
+# this pass, only a subset of the Korean display names were recognized by the
+# identity resolver (which strips non-Latin text from its old maker token).
+# Do not map a name that points to two unrelated brand keys.
+_AV19_MAKER_ALIAS_CANDIDATES = {}
+for _brand in set(_AV_MAKER_NAMES) | set(_AV_DISPLAY_BRANDS):
+    _canonical = _AV_GLOBAL_LEGAL_BRANDS.get(_brand, _brand)
+    for _name in (_AV_MAKER_NAMES.get(_brand,''), _AV_DISPLAY_BRANDS.get(_brand,''),
+                  *_AV_KOREAN_MAKER_ALIASES.get(_brand,())):
+        if _name and re.search('[가-힣]',_name):
+            _term = _av_v10_token(_name)
+            if _term:
+                _AV19_MAKER_ALIAS_CANDIDATES.setdefault(_term,set()).add(_canonical)
+for _term, _targets in _AV19_MAKER_ALIAS_CANDIDATES.items():
+    if len(_targets)==1:
+        _target=next(iter(_targets))
+        _AV19_BRAND_KEYS.setdefault(_term,_target)
+        _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_term),set()).add(_target)
+
+# Handle concatenated marque+model ONLY if the remaining text is already an
+# exact model alias of that marque. Never cut arbitrary substrings.
+_AV19_STRIP_BEFORE_COMPACT = _av19_strip
+@functools.lru_cache(maxsize=512)
+def _av19_compact_patterns(brand, display):
+    return tuple(re.compile(r'(?i)^'+r'[\s\-]*'.join(re.escape(p) for p in re.split(r'[\s\-]+',prefix)))
+                 for prefix in _av19_prefixes(brand,display))
+
+def _av19_strip(text, brand, display=''):
+    result = _AV19_STRIP_BEFORE_COMPACT(text,brand,display)
+    if brand in (None,'','unidentified') or not result:
+        return result
+    complete = _AV_V10_ALIASES.get((brand,_av_v10_token(result)))
+    for pattern in _av19_compact_patterns(brand,display):
+        hit=pattern.match(result)
+        if not hit:
+            continue
+        suffix=result[hit.end():].strip(' \t:-/·_|–—')
+        matched=_AV_V10_ALIASES.get((brand,_av_v10_token(suffix)))
+        if suffix and matched and (not complete or complete==matched):
+            return suffix
+    return result
+
+# The new identity aliases and concatenated prefixes require a fresh index.
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+for (_brand,_alias),_root in _AV_V10_ALIASES.items():
+    _terms=_maker_display_search_terms(_brand)
+    _terms.update(_term for _term,_target in _AV19_BRAND_KEYS.items() if _target==_brand)
+    for _term in _terms:
+        _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
+_AV_V9_IDENTITY_VERSION += '-name-audit-r4'
