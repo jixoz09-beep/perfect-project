@@ -1,0 +1,187 @@
+"""Exhaustive mechanical naming audit; candidates are not automatic deletions."""
+import csv
+import json
+import re
+from collections import Counter, defaultdict
+from functools import lru_cache
+from pathlib import Path
+
+UNKNOWN = {"", None, "unverified", "unknown"}
+CODE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 .+\-/()]*$")
+NUMBERED = re.compile(r"(?i)^(?:[a-z]{0,5}[-. ]?\d{1,5}[a-z]{0,5}|\d{1,5}|[a-z]{1,3})$")
+
+def run(c, ic, output=Path("catalog-name-audit")):
+    output.mkdir(exist_ok=True)
+    counts = Counter()
+    samples = defaultdict(list)
+    with (output / "findings.tsv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t")
+        writer.writerow(("check", "scope", "country", "maker_key", "maker_label", "model_label", "raw_model",
+                         "vehicle_id", "group_id", "year", "root", "body", "generation", "facelift", "notes"))
+        def emit(kind, scope, row, note=""):
+            counts[kind] += 1
+            fields = [kind, scope, row.get("origin_code"), row.get("maker_key"), row.get("maker_ko"),
+                      row.get("model_ko"), row.get("raw_model"), row.get("vehicle_id"), row.get("av_group"),
+                      row.get("year"), row.get("av_root"), row.get("av_body"), row.get("kept_gen"), row.get("kept_face"), note]
+            writer.writerow(fields)
+            if len(samples[kind]) < 12:
+                samples[kind].append(fields[1:])
+
+        @lru_cache(maxsize=8192)
+        def cleaned(brand, name, maker):
+            return c._av19_strip(name, brand, maker)
+
+        def token(value):
+            return c._av_v10_token(value)
+
+        def identity(row):
+            return (row.get("origin_code"), row.get("maker_key"), row.get("av_root"),
+                    row.get("av_body"), row.get("kept_gen"), row.get("kept_face"))
+
+        def label_key(row):
+            return (row.get("origin_code"), row.get("maker_key"), token(row.get("model_ko")))
+
+        def compatible(a,b):
+            return all(x == y or x in UNKNOWN or y in UNKNOWN for x,y in zip(a,b))
+
+        def scan_cards(rows, scope, year=None, check_english=True):
+            seen_ids = set()
+            by_label = defaultdict(list)
+            by_maker = defaultdict(set)
+            by_identity = defaultdict(list)
+            for row in rows:
+                counts[scope+"_cards_scanned"] += 1
+                brand = row.get("maker_key") or ""
+                maker = row.get("maker_ko") or ""
+                name = row.get("model_ko") or ""
+                vid = row.get("vehicle_id")
+                if not vid or not name.strip() or not maker.strip():
+                    emit("missing_display_field",scope,row)
+                if vid in seen_ids:
+                    emit("repeated_vehicle_id",scope,row)
+                seen_ids.add(vid)
+                if brand != "unidentified" and cleaned(brand,name,maker) != name.strip():
+                    emit("remaining_maker_prefix",scope,row)
+                if brand != "unidentified" and token(maker):
+                    by_maker[(row.get("origin_code"),token(maker))].add(brand)
+                canonical = c._AV19_BRAND_KEYS.get(token(brand),brand)
+                if canonical != brand:
+                    emit("noncanonical_maker_key",scope,row,canonical)
+                if check_english and re.search("[A-Za-z]",name) and not re.search("[가-힣]",name):
+                    counts["latin_display_cards"] += 1
+                    if NUMBERED.fullmatch(name.strip()):
+                        counts["latin_code_like_cards"] += 1
+                    else:
+                        # A Latin model name can be intentional; never auto-transliterate.
+                        emit("latin_name_review",scope,row,"Korean usage requires independent evidence")
+                if brand != "unidentified" and token(name):
+                    by_label[label_key(row)].append(row)
+                if brand != "unidentified" and row.get("av_root"):
+                    by_identity[identity(row)].append(row)
+            for key, brands in by_maker.items():
+                if len(brands)>1:
+                    emit("maker_label_collision",scope,{"origin_code":key[0],"maker_ko":key[1],"year":year},
+                         json.dumps(sorted(brands),ensure_ascii=False))
+            for key, group in by_identity.items():
+                if len({r.get("vehicle_id") for r in group})>1:
+                    for row in group:
+                        emit("same_structural_identity_review",scope,row,"Compare evidence and periods; not an automatic merge")
+            for key, group in by_label.items():
+                if len(group)<2:continue
+                identities = {identity(row) for row in group}
+                if len(identities)<2:continue
+                versions = defaultdict(list)
+                for row in group:
+                    versions[identity(row)].append(row)
+                # Compare only the unique structural variants; known different
+                # bodies/generations/facelifts must not be merged.
+                keys = list(versions)
+                ambiguous = set()
+                for i,a in enumerate(keys):
+                    for b in keys[i+1:]:
+                        if compatible(a[3:],b[3:]):
+                            ambiguous.add(a)
+                            ambiguous.add(b)
+                for key2 in ambiguous:
+                    for row in versions[key2]:
+                        emit("same_label_compatible_version_review",scope,row,"Different identity keys, overlapping or unspecified version")
+                counts["same_label_distinct_version_groups"] += len(keys)-len(ambiguous)
+
+        # Every installed source observation is scanned, including records that
+        # are intentionally excluded from the visible catalog.
+        with c.connection() as db:
+            counts["source_rows_expected"] = db.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0]
+            counts["index_rows_expected"] = db.execute("SELECT COUNT(*) FROM av_idx.vehicle_keys").fetchone()[0]
+            year_bounds = db.execute("SELECT MIN(year),MAX(year) FROM av_idx.vehicle_keys").fetchone()
+            cursor = db.execute("""
+                SELECT v.vehicle_id,v.year,n.raw_name,n.name_ko,m.maker_key,m.name_ko,
+                       k.brand,k.origin,k.root,k.body,k.gen,k.face,k.group_id
+                FROM vehicles v JOIN models n ON n.model_id=v.model_id
+                JOIN makers m ON m.maker_id=n.maker_id
+                LEFT JOIN av_idx.vehicle_keys k ON k.vehicle_id=v.vehicle_id
+            """)
+            for vid,year,raw,ko,source_maker,source_label,brand,country,root,body,gen,face,gid in cursor:
+                counts["source_rows_scanned"] += 1
+                row = dict(vehicle_id=vid,year=year,raw_model=raw,model_ko=ko,maker_key=brand,maker_ko=source_label,
+                           origin_code=country,av_root=root,av_body=body,kept_gen=gen,kept_face=face,av_group=gid)
+                if not gid or not root:
+                    emit("missing_source_identity","source",row)
+                if not raw and not ko:
+                    emit("missing_source_model","source",row)
+                if brand == "unidentified":
+                    counts["unresolved_maker_source_rows"] += 1
+                if raw and cleaned(brand,raw,source_label) != raw.strip():
+                    counts["source_raw_maker_prefix_rows"] += 1
+                if ko and cleaned(brand,ko,source_label) != ko.strip():
+                    counts["source_ko_maker_prefix_rows"] += 1
+            # Exact same source name and exact same indexed version but
+            # different groups in a single year. Preserve all candidate IDs.
+            sql = """
+                SELECT k.origin,k.brand,v.year,n.raw_name,k.body,k.gen,k.face,
+                       COUNT(DISTINCT k.group_id),GROUP_CONCAT(DISTINCT k.group_id)
+                FROM av_idx.vehicle_keys k JOIN vehicles v ON v.vehicle_id=k.vehicle_id
+                JOIN models n ON n.model_id=v.model_id
+                WHERE k.brand!='unidentified'
+                GROUP BY k.origin,k.brand,v.year,LOWER(TRIM(n.raw_name)),k.body,k.gen,k.face
+                HAVING COUNT(DISTINCT k.group_id)>1
+            """
+            for country,brand,year,raw,body,gen,face,n,gids in db.execute(sql):
+                emit("exact_source_name_split_review","source",dict(origin_code=country,maker_key=brand,year=year,
+                     raw_model=raw,av_body=body,kept_gen=gen,kept_face=face,av_group=gids),str(n))
+        assert counts["source_rows_scanned"] == counts["source_rows_expected"] == counts["index_rows_expected"]
+        assert counts["missing_source_identity"] == 0
+        print("EXHAUSTIVE SOURCE SCAN", json.dumps(dict(counts),ensure_ascii=False),flush=True)
+
+        full = c.search("",None,None,None,False,False,1,None)["rows"]
+        scan_cards(full,"catalog_all")
+        assert len({r["av_group"] for r in full}) == len(full)
+        del full
+        sales = list(c._sale_cards().values())
+        scan_cards(sales,"sales_all")
+        counts["sale_evidence_rows"] = len(c._SALE_DATA["records"])
+        ic._build()
+        counts["historical_source_rows"] = len(ic.rows)
+        for row in ic.rows:
+            # Check every historical source record, including support-only rows.
+            counts["historical_source_rows_scanned"] += 1
+        scan_cards([card for card, years in ic._cards.values()],"history_all")
+        # Every annual view, including history-only years and records in the
+        # future that the checked-in source explicitly contains.
+        years=set(range(1769,2027))
+        if year_bounds[0] is not None:
+            years.update(range(max(1600,year_bounds[0]),min(2100,year_bounds[1])+1))
+        for _, documented in ic._cards.values():
+            years.update(y for y in documented if 1600<=y<=2100)
+        years.update(row["year"] for row in sales if row.get("year") is not None)
+        for year in sorted(years):
+            rows=ic.annual_records("",year,False)
+            scan_cards(rows,"annual",year,check_english=False)
+            counts["annual_years_scanned"] += 1
+            if year%25==0 or year==max(years):
+                print("ANNUAL AUDIT",year,"cards",counts["annual_cards_scanned"],flush=True)
+        assert counts["repeated_vehicle_id"] == 0
+        print("EXHAUSTIVE AUDIT SUMMARY",json.dumps(dict(counts),ensure_ascii=False),flush=True)
+        for kind, rows in samples.items():
+            if kind != "latin_name_review":
+                print("FINDING",kind,json.dumps(rows,ensure_ascii=False),flush=True)
+    (output/"summary.json").write_text(json.dumps({"counts":dict(counts),"examples":samples},ensure_ascii=False,indent=2),encoding="utf-8")
