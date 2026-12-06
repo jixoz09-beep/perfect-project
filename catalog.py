@@ -5373,6 +5373,26 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ("raw-83398eb07ed2d34a","엠씨 루이스 스파"): ("mclouis","IT","맥루이스","McLouis"),  # 54 unresolved observations
     # https://www.erwinhymergroup.com/de/marken/etrusco
     ("raw-8e73c01cb4889336","이티아르유에스씨오"): ("etrusco","DE","에트루스코","Etrusco"),  # 119 unresolved observations
+    # https://www.theautochannel.com/news/2005/12/19/182828.html
+    ("raw-4444f5fbe284b145","에이치에이엔오엠에이지 - 헨설"): ("hanomaghenschel","DE","하노마크 헨셸","Hanomag-Henschel"),  # 118 unresolved observations in audit 47690226289
+    # https://www.lastrada-mobile.de/en/fahrzeuge/
+    ("raw-ea2641a919ef134f","엘에이 스트라더"): ("lastrada","DE","라 스트라다","la strada"),  # 77 unresolved observations in audit 47690226289
+    # https://www.husqvarna-motorcycles.com/en-se/the-brand.html
+    ("raw-285575ecd60fb707","에이치유에스큐브이에이아르엔에이"): ("husqvarna","SE","허스크바나","Husqvarna"),  # 69 unresolved observations in audit 47690226289
+    # https://www.tractordata.com/farm-tractors/tractor-brands/holder/holder-tractors.html
+    ("raw-ff17c071b4bcac97","홀더"): ("holder","DE","홀더","Holder"),  # 64 unresolved observations in audit 47690226289
+    # https://www.giottiline.com/en/who-we-are/
+    ("raw-4686e6c9cfcad113","지아이오티티아이엘아이엔이"): ("giottiline","IT","조틸리네","Giottiline"),  # 62 unresolved observations in audit 47690226289
+    # https://www.antoniocarraro.it/en/company/about-us
+    ("raw-dbb5b0c1e5f031e1","씨에이아르아르에이아르오 에이"): ("antoniocarraro","IT","안토니오 카라로","Antonio Carraro"),  # 59 unresolved observations in audit 47690226289
+    # https://www.kramer-online.com/europe/products/wheel-loaders
+    ("raw-8ddc01607591fda6","크레이머"): ("kramer","DE","크라머","Kramer"),  # 58 unresolved observations in audit 47690226289
+    # https://www.vdlbuscoach.com/en/about-us
+    ("raw-267cd333ac09cdd1","브이디엘"): ("vdl","NL","VDL","VDL"),  # 54 unresolved observations in audit 47690226289
+    # https://www.nationaltransporttrust.org.uk/news/aec-centenary
+    ("raw-be08587e7b3fb387","에이이씨"): ("aec","GB","AEC","AEC"),  # 49 unresolved observations in audit 47690226289
+    # https://trucksplanet.com/bremach/
+    ("raw-5f50340620f384f1","비아르이엠에이씨에이치"): ("bremach","IT","브레마크","Bremach"),  # 48 unresolved observations in audit 47690226289
     # Exact source fields, audited against maker inventory 47690226289.
     # https://media.cnh.com/ASIA-PACIFIC-English/new-holland-agriculture/nha-history/new-holland-agriculture-history/s/8932d30e-801c-450e-9009-5d6e4a553e54
     ("raw-f88f96e60f4d36ac","누 하런드"): ("newholland","US","뉴홀랜드","New Holland"),  # 382 previously unresolved records
@@ -5862,3 +5882,5 @@ _av19_compact_patterns.cache_clear()
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r17'
 
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r18'
+
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r19'
