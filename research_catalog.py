@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 
 import classic_research as cr
-from timeline_rules import period_years, explicit_source_interval, dated_label, apply_timeline, timeline_vehicle, timeline_details, photo_source_links, confirmed_calendar_rows, historic_calendar_years, year_ranges_label, verified_research_photos
+from timeline_rules import period_years, explicit_source_interval, dated_label, apply_timeline, timeline_vehicle, timeline_details, photo_source_links, confirmed_calendar_rows, historic_calendar_years, year_ranges_label, verified_research_photos, enrich_family_history
 
 COUNTRIES = {'미국':'US','프랑스':'FR','영국':'GB','독일':'DE','이탈리아':'IT','벨기에':'BE','체코':'CZ','캐나다':'CA','네덜란드':'NL','대한민국':'KR','스페인':'ES','러시아':'RU','오스트리아':'AT','스위스':'CH','일본':'JP','호주':'AU','헝가리':'HU','스웨덴':'SE','뉴질랜드':'NZ','아르헨티나':'AR','노르웨이':'NO','소련':'SU','폴란드':'PL','파키스탄':'PK','핀란드':'FI','덴마크':'DK','동독':'DD','중국':'CN','칠레':'CL','라트비아':'LV'}
 MAKER_KO = {'Peugeot':'푸조','De Dion-Bouton':'드 디옹 부통','Hudson':'허드슨','White':'화이트','Kissel':'키셀','Chalmers':'차머스','Fiat':'피아트','Franklin':'프랭클린','Overland':'오버랜드','Haynes':'헤인스','Delahaye':'들라에','Cole':'콜','Velie':'벨리','Mitchell':'미첼','Auburn':'오번','Moon':'문','Knox':'녹스','Benz & Cie.':'벤츠','Packard':'팩커드','Ford':'포드','Renault':'르노','Buick':'뷰익','Cadillac':'캐딜락','Oldsmobile':'올즈모빌','Daimler':'다임러','Winton':'윈턴','Stutz':'스터츠','Hupmobile':'허프모빌','Rolls-Royce':'롤스로이스','Napier':'네이피어','Panhard et Levassor':'파나르 르바소르','Dodge':'닷지','Chevrolet':'쉐보레','Studebaker':'스터드베이커','Pierce-Arrow':'피어스 애로','Maxwell':'맥스웰','Oakland':'오클랜드','Rambler':'램블러','Brush':'브러시','Stanley':'스탠리','Cartercar':'카터카','Simplex':'심플렉스','Locomobile':'로코모빌','Chrysler':'크라이슬러','Wolseley':'울즐리','Austin':'오스틴','Lancia':'란치아','Humber':'험버','Rover':'로버','Opel':'오펠','Darracq':'다라크','Mors':'모르스'}
@@ -160,7 +160,7 @@ class IntegratedCatalog:
             if len(candidates)==1:
                 gid=next(iter(candidates))
                 self._linked[gid].extend(observations)
-                self._linked_periods.setdefault(gid,set()).update(observed_years(rs, production_only=True))
+                self._linked_periods.setdefault(gid,set()).update(historic_calendar_years(rs))
                 continue
             # Multiple possible canonical identities are not invented as another vehicle.
             if len(candidates)>1:
@@ -313,7 +313,7 @@ class IntegratedCatalog:
         self._build()
         if vid.startswith('AVTIMELINE-'):return timeline_details(vid)
         if vid in self._observations:return details(self._observations[vid])
-        original=self.base.load_group_details(vid)
+        original=enrich_family_history(self.base.vehicle(vid),self.base.load_group_details(vid))
         gid=self._groups.get(vid)
         if not gid:
             record=self.base.vehicle(vid)
@@ -336,13 +336,13 @@ class IntegratedCatalog:
 
     def identity_badges(self,record):
         if record.get('verified_timeline'):return [x for x in (record.get('body_label'),record.get('version_label')) if x]
-        if record.get('period_extension'):return ['생산·판매기간 자료']
+        if record.get('period_extension'):return ['생산·판매·제작 근거']
         if record.get('research_provisional'):return ['식별 검토 중']
         return self.base.identity_badges(record)
 
     def identity_year_label(self,record):
         if record.get('verified_timeline'):return dated_label(record)
-        if record.get('period_extension'):return str(record.get('year'))+'년 생산·판매기간 자료'
+        if record.get('period_extension'):return str(record.get('year'))+'년 생산·판매·제작 근거'
         if record.get('research_provisional'):
             first,last=record.get('first_year'),record.get('last_year')
             return year_ranges_label(record.get('documented_years',()))+' 자료'

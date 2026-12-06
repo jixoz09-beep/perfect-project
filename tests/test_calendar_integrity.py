@@ -1,5 +1,6 @@
 """Regression checks for calendar basis, sourced periods and separate model versions."""
 import unittest
+from timeline_rules import timeline_details, timeline_vehicle, enrich_family_history, dated_label
 from timeline_rules import calendar_basis, confirmed_calendar_rows, historic_calendar_years, widest_intervals, explicit_source_interval, apply_timeline, photo_for, year_ranges_label, sale_intervals, verified_research_photos
 
 class CalendarIntegrity(unittest.TestCase):
@@ -35,6 +36,35 @@ class CalendarIntegrity(unittest.TestCase):
         row={'조사 ID':'CLASSIC-00647','차량명 (원문)':'Herbert Thomson Pioneer Steam Car','제작·확인연도':'1898','사진 직접 URL':'https://collections.museumsvictoria.com.au/items/404812/media/276307/medium'}
         self.assertEqual(len(verified_research_photos([row])),1)
         self.assertEqual(verified_research_photos([dict(row, **{'제작·확인연도':'1900'})]),[])
+    def test_1922_usa_gap(self):
+        rows=apply_timeline([], '',1922)
+        us={r['vehicle_id'] for r in rows if r['origin_code']=='US'}
+        self.assertTrue({'AVTIMELINE-ford-model-t','AVTIMELINE-detroit-model90-1922','AVTIMELINE-lincoln-touring-1922','AVTIMELINE-essex-coach-1922'} <= us)
+        self.assertEqual(len(us),4)
+    def test_ford_t_period_and_existing_body(self):
+        for year in range(1908,1928):
+            self.assertTrue(any(r['vehicle_id']=='AVTIMELINE-ford-model-t' for r in apply_timeline([],'Model T',year)))
+        self.assertFalse(apply_timeline([],'Model T',1928))
+        row={'vehicle_id':'existing','maker_key':'ford','origin_code':'US','av_root':'modelt','raw_model':'Model T Touring','av_body':'touring'}
+        self.assertEqual(apply_timeline([row],'Model T',1922),[row])
+    def test_peugeot_period_gap(self):
+        for year in (1938,1942,1945,1949):
+            self.assertTrue(any(r['vehicle_id']=='AVTIMELINE-peugeot-202' for r in apply_timeline([],'Peugeot 202',year)))
+        for year in (1943,1944,1950):
+            self.assertFalse(apply_timeline([],'Peugeot 202',year))
+    def test_new_history_and_specifications(self):
+        d=timeline_details('AVTIMELINE-detroit-model90-1922')
+        self.assertTrue(d['history_ko'])
+        self.assertTrue(any(x['label_ko']=='축거' and x['value']=='2540' for x in d['specifications']))
+        self.assertTrue(d['sources'][0]['url'].startswith('https://'))
+        self.assertEqual(dated_label(timeline_vehicle('AVTIMELINE-detroit-model90-1922')),'1922년 제작 확인')
+    def test_family_history_only_for_exact_identity(self):
+        a=enrich_family_history({'maker_key':'opel','av_root':'astra'}, {})
+        b=enrich_family_history({'maker_key':'vauxhall','av_root':'astra'}, {})
+        self.assertIn('1991',a['history_ko'])
+        self.assertIn('1980',b['history_ko'])
+        self.assertEqual(enrich_family_history({'maker_key':'other','av_root':'astra'}, {}),{})
+        self.assertEqual(enrich_family_history({'maker_key':'honda','raw_model':'NSX unrelated'}, {}),{})
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))

@@ -256,3 +256,153 @@ def verified_research_photos(rows):
         if row.get('사진 직접 URL')!=url:continue
         result.append({'url':url,'caption_ko':'허버트 톰슨 증기차(1898년경 완성, 복원 소장차) · Museums Victoria · CC BY 4.0 · 원본 변경 없음','source_page':'https://collections.museumsvictoria.com.au/items/404812','license_url':'https://creativecommons.org/licenses/by/4.0/'})
     return result
+
+
+# Calendar-gap evidence: model-level ranges and individually documented vehicles
+# are distinct. A family fallback never creates a second card where an evidenced
+# body/version of that same family is already present.
+_THF='https://www.thehenryford.org/collections/explore/'
+_PUG='https://www.media.stellantis.com/de-de/peugeot/press/'
+_FORD_SOURCE=_THF+'popular-research-topics/ford-motor-co-chronology-1903-2003'
+_PUG_SOURCE=_PUG+'kleinwagen-von-peugeot-erfolgsgeschichte-der-20-baureihe-mit-millionen-auflage'
+_GAP_RULES=(
+ # key, maker key, Korean maker, country, model root, Korean model, raw name,
+ # start, end, basis, body, Korean body, scope, history, source, specs
+ ('ford-model-t','ford','포드','US','modelt','모델 T','Model T',1908,1927,'production','','','family',
+  '1908년 판매를 시작한 포드의 대량생산 자동차. 1927년 생산 종료까지 2단 유성기어 변속기를 사용했다.',
+  _FORD_SOURCE, (('변속기','2단 유성기어',''),)),
+ ('detroit-model90-1922','detroitelectric','디트로이트 일렉트릭','US','model90','모델 90 쿠페','Model 90 Coupe',1922,1922,'manufacture','coupe','쿠페','body',
+  '1922년 디트로이트에서 제작된 4인승 전기자동차. 박물관 소장차의 제작연도이며 모델 전체 생산기간은 미확정이다.',
+  _THF+'artifact/237667',(('동력','전기',''),('승차인원','4','명'),('전장','4038.6','mm'),('전폭','1651','mm'),('전고','1803.4','mm'),('축거','2540','mm'),('1회 충전 주행거리','약 113~161','km'),('최고속도','약 40','km/h'))),
+ ('lincoln-touring-1922','lincoln','링컨','US','modell','모델 L 투어링','Model L Touring Car',1922,1922,'recorded','touring','투어링','body',
+  '1922년 링컨 투어링 차량의 역사 기록. 포드는 같은 해 링컨을 인수했다. 해당 자료로 전체 생산기간을 확정하지 않는다.',
+  _THF+'artifact/40237',()),
+ ('essex-coach-1922','essex','에식스','US','coach','코치','Coach',1922,1922,'introduction','sedan','폐쇄형 차체','body',
+  '1922년 등장한 폐쇄형 차체의 코치. 당시 개방형 투어링 자동차에 비해 실용적인 실내를 제공했다.',
+  _THF+'sets/detail/vehicle-viewer',()),
+ ('peugeot-201','peugeot','푸조','FR','201','201','201',1929,1937,'production','','','family',
+  '푸조의 201은 1929년 등장했으며 1930년대 소형차 계보를 형성했다. 앞바퀴 독립 현가를 적용한 형식이 있었다.',
+  _PUG_SOURCE,()),
+ ('peugeot-202','peugeot','푸조','FR','202','202','202',1938,1949,'production','','','family',
+  '1938년 등장한 푸조의 유선형 소형차. 전쟁기 생산 중단 기록이 있으며 1945년 소량 생산 뒤 재개됐다. 자료별 종료연도는 1948~1949년으로 다르다.',
+  'https://laventure-association.com/en/modele/202/',()),
+ ('peugeot-203','peugeot','푸조','FR','203','203','203',1948,1960,'production','','','family',
+  '1948년 등장한 푸조의 일체형 차체 자동차. 개별 차체와 파생형의 생산기간은 별도 자료로 구분한다.',
+  _PUG_SOURCE,()),
+ ('peugeot-204','peugeot','푸조','FR','204','204','204',1965,1976,'production','','','family',
+  '1965년 출시되어 1976년까지 생산된 푸조의 소형차 계보. 차체별 세부 생산기간은 미확정이다.',
+  'https://www.media.stellantis.com/em-en/peugeot/press/peugeot-quadruple-anniversaries-recognised-in-may',()),
+)
+# The 202's known wartime interruption must not be filled merely from family endpoints.
+_GAP_EXCLUSIONS={'peugeot-202':frozenset((1943,1944))}
+_GAP_BY_ID={r[0]:r for r in _GAP_RULES}
+_PRE_GAP_APPLY=apply_timeline
+_PRE_GAP_VEHICLE=timeline_vehicle
+_PRE_GAP_DETAILS=timeline_details
+_PRE_GAP_LABEL=dated_label
+
+def _gap_card(rule):
+    key,brand,maker,country,root,ko,raw,start,end,basis,body,body_ko,scope,history,url,specs=rule
+    vid='AVTIMELINE-'+key
+    return {'vehicle_id':vid,'maker_key':brand,'maker_ko':maker,'origin_code':country,
+            'model_ko':ko,'raw_model':raw,'year':start,'year_kind':basis,'source_kind':'historical',
+            'av_root':root,'av_group':vid,'av_body':body,'kept_gen':'','kept_face':'',
+            'first_year':start,'last_year':end,'known_year_count':end-start+1-len(_GAP_EXCLUSIONS.get(key,())),
+            'body_label':body_ko,'version_label':'','verified_timeline':True,
+            'linked_record_count':1,'gap_scope':scope,'gap_rule':key}
+
+def _gap_match(card,other):
+    if card['maker_key']!=other.get('maker_key') or card['origin_code']!=other.get('origin_code'):
+        return False
+    root=norm(card['av_root'])
+    aliases={root,norm(card['raw_model']),norm(card['model_ko'])}
+    names={norm(other.get(k)) for k in ('av_root','raw_model','model_ko')}
+    names |= {n[len(p):] for n in tuple(names) for p in (norm(card['maker_key']),norm(card['maker_ko'])) if p and n.startswith(p)}
+    if not aliases & names:return False
+    if card['gap_scope']=='family':return True
+    # A documented coupe or touring body may not disappear into a different body.
+    if norm(card['raw_model']) in names or norm(card['model_ko']) in names:return True
+    return other.get('av_body')==card['av_body'] and bool(card['av_body'])
+
+def apply_timeline(rows,query,year,strict=False):
+    result=_PRE_GAP_APPLY(rows,query,year,strict)
+    if strict or year is None:return result
+    for rule in _GAP_RULES:
+        card=_gap_card(rule)
+        if not card['first_year']<=year<=card['last_year'] or year in _GAP_EXCLUSIONS.get(rule[0],()):continue
+        hay=norm(' '.join((card['maker_key'],card['maker_ko'],card['raw_model'],card['model_ko'])))
+        if not all(norm(word) in hay for word in str(query or '').split() if norm(word)):continue
+        if any(_gap_match(card,r) for r in result):continue
+        card['year']=year
+        result.append(card)
+    return result
+
+def timeline_vehicle(vid):
+    rule=_GAP_BY_ID.get(str(vid).removeprefix('AVTIMELINE-')) if str(vid).startswith('AVTIMELINE-') else None
+    return _gap_card(rule) if rule else _PRE_GAP_VEHICLE(vid)
+
+def dated_label(record):
+    if not record.get('gap_rule'):return _PRE_GAP_LABEL(record)
+    a,b=record['first_year'],record['last_year']
+    kind=record['year_kind']
+    if a==b:return f'{a}년 '+{'manufacture':'제작 확인','recorded':'차량 기록','introduction':'출시 기록','production':'생산 확인'}.get(kind,'기록')
+    if record.get('gap_rule')=='peugeot-202':return '1938~1942, 1945~1949년 생산 계보'
+    return f'{a}~{b}년 생산 계보'
+
+def timeline_details(vid):
+    rule=_GAP_BY_ID.get(str(vid).removeprefix('AVTIMELINE-')) if str(vid).startswith('AVTIMELINE-') else None
+    if not rule:return _PRE_GAP_DETAILS(vid)
+    c=_gap_card(rule)
+    specs=[{'label_ko':k,'value':v,'unit':u} for k,v,u in rule[15]]
+    specs.insert(0,{'label_ko':'연도 근거','value':dated_label(c),'unit':''})
+    sources=[{'url':rule[14],'label_ko':'제조사·박물관 원자료'}]
+    if rule[0]=='ford-model-t':sources.append({'url':_THF+'artifact/88714','label_ko':'모델 T 변속기 자료'})
+    if rule[0]=='peugeot-202':sources.append({'url':'https://www.lanemotormuseum.org/collection/cars/item/peugeot-202-berline/','label_ko':'전쟁기 중단 및 생산기간'})
+    return {'history_ko':rule[13], 'specifications':specs,'sources':sources}
+
+# Previously collected Phase 3 family-history evidence. These are factual
+# summaries, not production ranges or evidence for an individual generation.
+_ST='https://www.media.stellantis.com/'
+_HON='https://global.honda/en/'
+_SUB='https://www.subaru.co.jp/en/ir/library/pdf/Ir/Ir2022e_05.pdf#page=2'
+_PEUGEOT_HISTORY=_ST+'em-en/peugeot/press/from-the-301-to-the-new-308-10-generations-of-the-most-comprehensive-series-in-the-history-of-peugeot'
+_FAMILY_HISTORY=(
+ ('honda',('crv',),'1995년 일본에서 출시된 CR-V는 승용차에 가까운 주행 특성과 실내 공간을 결합한 SUV 계보이다.',_HON+'CR-V30th/'),
+ ('honda',('fit','jazz','fitjazz'),'2001년 등장한 피트는 일부 시장에서 재즈라는 이름으로 판매된 소형차 계보이다.',_HON+'about/history-digest/2000/'),
+ ('honda',('nsx',),'1990년 처음 출시된 미드십 스포츠카 계보이다.',_HON+'newsroom/news/2003/c030827a-eng.html'),
+ ('honda',('s2000',),'1999년 출시된 2인승 후륜구동 오픈형 스포츠카이다.',_HON+'about/history-digest/75years-history/chapter2/section1_2/page2.html'),
+ ('honda',('insight',),'1999년 처음 출시된 혼다의 하이브리드 자동차 계보이다.',_HON+'about/history-digest/75years-history/chapter2/section1_2/page2.html'),
+ ('opel',('astra',),'1991년 카데트의 후속으로 등장한 준중형차이며 2021년 공개된 6세대에서 플러그인 하이브리드가 도입됐다.',_ST+'em-en/opel/press/30-years-opel-astra-compact-bestseller-and-ambassador-of-change'),
+ ('opel',('corsa',),'1982년 처음 등장한 소형차 계보이다.',_ST+'em-en/opel/press/40-years-in-the-spotlight-the-opel-corsa-becomes-a-fashion-icon'),
+ ('opel',('vectra',),'1990년 독일 아이제나흐 공장에서 A형 생산이 시작됐다. 이 날짜는 해당 공장에 한정된다.',_ST+'em-en/opel/press/very-special-anniversary-30-years-opel-from-eisenach'),
+ ('opel',('zafira',),'1999년 등장한 A형은 바닥에 접을 수 있는 Flex7 방식의 좌석 구성을 채택했다.',_ST+'em-en/opel/press/serial-success-new-opel-astra-wins-golden-steering-wheel-2022'),
+ ('vauxhall',('astra',),'복스홀 아스트라 계보는 1980년 등장했다. 오펠 아스트라의 시작 시기와 구분한다.',_ST+'uk-en/vauxhall/press/vauxhall-astra-astra-sports-tourer-press-information'),
+ ('peugeot',('3008',),'2009년 첫 세대가 출시됐고 2016년에 후속 세대가 공개됐다.',_ST+'em-en/peugeot/press/new-peugeot-3008-advanced-suv'),
+ ('peugeot',('306',),'1993년 등장한 306은 309와 205 상위 모델을 대체했다. 이후 여러 차체 형식이 추가됐다.',_PEUGEOT_HISTORY),
+ ('peugeot',('307',),'2001년 출시됐으며 2002년 유럽 올해의 차로 선정됐다.',_PEUGEOT_HISTORY),
+ ('peugeot',('308',),'2007년 등장했으며 2013년과 2021년에 후속 세대가 출시됐다.',_PEUGEOT_HISTORY),
+ ('peugeot',('309',),'1987년 3도어가 추가됐고 1994년에 판매 역사가 종료됐다.',_PEUGEOT_HISTORY),
+ ('subaru',('exiga',),'2008년 출시된 미니밴 계보이다.',_SUB),
+ ('subaru',('brz',),'2012년 출시된 스포츠 쿠페 계보이다.',_SUB),
+ ('subaru',('levorg',),'2014년 출시된 왜건 계보이다.',_SUB),
+ ('subaru',('ascent',),'2018년 북미 시장에 출시된 모델 계보이다.',_SUB),
+ ('subaru',('solterra',),'2022년 출시된 전기자동차 계보이다.',_SUB),
+)
+_FAMILY_LOOKUP={(brand,key):(description,url) for brand,keys,description,url in _FAMILY_HISTORY for key in keys}
+
+def enrich_family_history(record,detail):
+    if not record:return detail
+    brand=record.get('maker_key','')
+    keys={norm(record.get(k)) for k in ('av_root','raw_model','model_ko')}
+    matches={_FAMILY_LOOKUP[(brand,k)] for k in keys if (brand,k) in _FAMILY_LOOKUP}
+    if len(matches)!=1:return detail
+    description,url=next(iter(matches))
+    result=dict(detail or {})
+    old=result.get('history_ko') or ''
+    note='모델 계보 공통 역사: '+description
+    if description not in old:result['history_ko']='\n\n'.join(x for x in (old,note) if x)
+    sources=list(result.get('sources') or [])
+    if not any(isinstance(x,dict) and x.get('url')==url for x in sources):
+        sources.append({'url':url,'label_ko':'제조사 공식 모델 계보 자료'})
+    result['sources']=sources
+    return result
