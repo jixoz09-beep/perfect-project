@@ -3954,36 +3954,41 @@ def _sale_cards():
         for body in sorted(shapes):
             exact = [item for item in items if item['body']==body]
             family = [item for item in items if not item['body']] if body else []
-            # A calendar-year card represents the latest proven version for
-            # that body. Undifferentiated annual totals remain family evidence.
-            versioned = [item for item in exact if item['generation']]
-            best = max(versioned or exact, key=_sale_rank)
-            gen, face = _sale_version(best)
-            if gen:
-                selected = [item for item in exact if _sale_version(item)==(gen,face)]
-                family.extend(item for item in exact if not item['generation'])
-                exact = selected
-            maker = maker_display_label(brand, _SALE_BRANDS.get(brand) or brand.upper(), year)
-            all_names = {item['label'] for item in (*exact, *family)}
-            label = _av_card_model_name(brand, root, best['label'])
-            label = _SALE_DISPLAY_NAMES.get((brand, root), label)
-            korean_price = next((item for item in exact if item['url'] in _SALE_PRICE_SOURCES), None)
-            if korean_price:
-                label = korean_price['label']
-            label = normalize_catalog_model(brand, root, label, best['label'], maker)
-            if brand == 'kgm' and root in ('musso', 'mussosports') and body == 'pickup':
-                all_names.update(('렉스턴 스포츠', '렉스턴 스포츠 칸', '무쏘 스포츠', '무쏘 칸', 'Rexton Sports'))
-            identifier = _sale_card_key(scope, brand, root, year, body)
-            cards[identifier] = {
-                'vehicle_id':identifier, 'year':year, 'sale_year':year if scope=='sale' else None,
-                'origin_code':best['origin'], 'model_ko':label, 'maker_key':brand, 'maker_ko':maker,
-                'av_root':root, 'av_body':body, 'kept_gen':gen, 'kept_face':face,
-                'source_kind':'calendar_sale' if scope=='sale' else 'manufacturer_release',
-                'first_year':year, 'last_year':year, 'raw_model':best['label'],
-                'scope':scope, '_items':tuple(exact), '_family':tuple(family),
-                '_terms':_sale_terms(brand, root, (*all_names, label,
-                    'K3' if root=='k3bl7' else root), maker, body),
-            }
+            # Preserve independently evidenced versions in a transition year.
+            # Unversioned annual totals stay family evidence; do not assign them
+            # to every generation as independently confirmed sales.
+            versioned = [item for item in exact if _sale_version(item)[0]]
+            primary = _sale_version(max(versioned or exact, key=_sale_rank))
+            variants = sorted({_sale_version(item) for item in versioned}) if versioned else [('', '')]
+            generic = [item for item in exact if not _sale_version(item)[0]]
+            common = list(family)
+            for gen, face in variants:
+                exact = [item for item in versioned if _sale_version(item)==(gen,face)] if versioned else generic
+                best = max(exact, key=_sale_rank)
+                family = common + (generic if versioned else [])
+                maker = maker_display_label(brand, _SALE_BRANDS.get(brand) or brand.upper(), year)
+                all_names = {item['label'] for item in (*exact, *family)}
+                label = _av_card_model_name(brand, root, best['label'])
+                label = _SALE_DISPLAY_NAMES.get((brand, root), label)
+                korean_price = next((item for item in exact if item['url'] in _SALE_PRICE_SOURCES), None)
+                if korean_price:
+                    label = korean_price['label']
+                label = normalize_catalog_model(brand, root, label, best['label'], maker)
+                if brand == 'kgm' and root in ('musso', 'mussosports') and body == 'pickup':
+                    all_names.update(('렉스턴 스포츠', '렉스턴 스포츠 칸', '무쏘 스포츠', '무쏘 칸', 'Rexton Sports'))
+                identifier = _sale_card_key(scope, brand, root, year, body)
+                if (gen, face) != primary:
+                    identifier = 'AVSALE-'+hashlib.sha256((identifier+'|'+gen+'|'+face).encode()).hexdigest()[:24]
+                cards[identifier] = {
+                    'vehicle_id':identifier, 'year':year, 'sale_year':year if scope=='sale' else None,
+                    'origin_code':best['origin'], 'model_ko':label, 'maker_key':brand, 'maker_ko':maker,
+                    'av_root':root, 'av_body':body, 'kept_gen':gen, 'kept_face':face,
+                    'source_kind':'calendar_sale' if scope=='sale' else 'manufacturer_release',
+                    'first_year':year, 'last_year':year, 'raw_model':best['label'],
+                    'scope':scope, '_items':tuple(exact), '_family':tuple(family),
+                    '_terms':_sale_terms(brand, root, (*all_names, label,
+                        'K3' if root=='k3bl7' else root), maker, body),
+                }
     return cards
 
 def _sale_matches(record, query):
@@ -4064,8 +4069,18 @@ def _merge_annual_cards(recorded, sales, linked_groups):
             matches = candidates
         if len(matches) == 1:
             row = matches[0]
-            merged[row['vehicle_id']] = {**row, 'annual_sale_id': sale['vehicle_id']}
+            previous = merged[row['vehicle_id']].get('annual_sale_id')
+            # Do not let a second independently evidenced version overwrite
+            # the first on an ambiguous registration record.
+            if previous and previous != sale['vehicle_id']:
+                merged[sale['vehicle_id']] = sale
+            else:
+                merged[row['vehicle_id']] = {**row, 'annual_sale_id': sale['vehicle_id']}
         elif not matches:
+            merged[sale['vehicle_id']] = sale
+        elif sale.get('kept_gen'):
+            # Multiple raw candidates cannot establish a unique match;
+            # retain the exact calendar evidence instead of silently dropping it.
             merged[sale['vehicle_id']] = sale
         # Ambiguous evidence remains searchable in the confirmed-sales view.
     return tuple(sorted(merged.values(), key=lambda row: (

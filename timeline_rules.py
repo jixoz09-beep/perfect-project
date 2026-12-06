@@ -129,10 +129,25 @@ PHOTO_PAGE='https://commons.wikimedia.org/wiki/File:1999_Volkswagen_New_Beetle_G
 PHOTO_URL='https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/1999_Volkswagen_New_Beetle_GLS%2C_front_left%2C_06-13-2023.jpg/960px-1999_Volkswagen_New_Beetle_GLS%2C_front_left%2C_06-13-2023.jpg'
 
 def photo_for(record):
-    if record.get('vehicle_id')=='AVTIMELINE-new9c' and record.get('year')==1999:
-        return {'url':PHOTO_URL,'caption_ko':'1999 뉴 비틀 GLS · MercurySable99 · CC BY-SA 4.0 · 원본 변경 없음',
-                'source_page':PHOTO_PAGE,'license_url':'https://creativecommons.org/licenses/by-sa/4.0/'}
-    return None
+    # Each photograph belongs to the exact documented model year and body.
+    # Source-page license metadata is confirmed; network image loading is
+    # checked independently and must not be assumed to be successful.
+    photos={
+        ('AVTIMELINE-new9c',1999):('1999_Volkswagen_New_Beetle_GLS,_front_left,_06-13-2023.jpg','af','1999 뉴 비틀 GLS','MercurySable99'),
+        ('AVTIMELINE-new9cfl',2006):('2006_Volkswagen_New_Beetle_Luna_1.6_Front.jpg','6f','2006 뉴 비틀 Luna','Vauxford'),
+        ('AVTIMELINE-a5',2013):('2013_Volkswagen_Beetle_2.5L,_front_left,_11-13-2022.jpg','fd','2013 비틀 2.5L','MercurySable99'),
+        ('AVTIMELINE-a5cab',2013):('2013_Volkswagen_Beetle_2.5L_Convertible,_front_left,_09-06-2022.jpg','54','2013 비틀 카브리올레','MercurySable99')
+    }
+    item=photos.get((record.get('vehicle_id'),record.get('year')))
+    if not item:return None
+    from urllib.parse import quote
+    filename,prefix,label,author=item
+    path=quote(filename,safe='')
+    return {'url':f'https://upload.wikimedia.org/wikipedia/commons/{prefix[0]}/{prefix}/{path}',
+            'caption_ko':f'{label} · {author} · CC BY-SA 4.0 · 원본 변경 없음',
+            'source_page':'https://commons.wikimedia.org/wiki/File:'+path,
+            'license_url':'https://creativecommons.org/licenses/by-sa/4.0/'}
+
 
 def photo_source_links(rows):
     result={}
@@ -154,3 +169,57 @@ def timeline_details(vid):
     elif r[0]=='type1':extra=' 1938년 초기 차량과 1945년 본격 양산은 구분한다.'
     return {'history_ko':dated_label(c)+'.'+extra,'specifications':[{'label_ko':'생산기간','value':f"{c['first_year']}~{c['last_year']}",'unit':'년'},{'label_ko':'판매기간','value':'시장별 별도 확인 필요','unit':''}],
             'sources':[{'url':r[-1],'label_ko':'폭스바겐 공식 역사 자료'}]}
+
+
+def calendar_basis(record):
+    """Classify a calendar observation without treating model years as sales."""
+    if record.get('scope')=='sale' or record.get('annual_sale_id'):
+        return '판매 확인'
+    if record.get('scope')=='release':
+        return '출시 확인'
+    if record.get('verified_timeline') or record.get('period_extension'):
+        return '생산·판매기간 근거'
+    kind=str(record.get('year_kind') or '')
+    label=str(record.get('year_label_ko') or '').casefold()
+    if kind in ('model','registration','approval','mixed','observation','recorded'):
+        return ''
+    if any(x in label for x in ('registration','first_use','first use','등록','최초 사용','model_year','model year','모델 연식','모델연도','미확인','미확정','not necessarily')):
+        return ''
+    if kind=='production':
+        return '생산 확인'
+    if kind=='manufacture' and any(x in label for x in ('제작','제조','생산','manufactur','production')):
+        return '제작 확인'
+    if kind=='introduction' and any(x in label for x in ('출시','공개','발표','도입','launch','release','introduction')):
+        return '출시·공개 기록'
+    if kind=='generation' and ('세대 시작' in label or 'generation start' in label):
+        return '세대 시작 기록'
+    return ''
+
+def confirmed_calendar_rows(rows, year):
+    result=[]
+    for r in rows:
+        if r.get('research_provisional'):
+            if year not in r.get('calendar_years',()):
+                continue
+            result.append({**r,'calendar_basis':'생산·판매·제작 근거'})
+        else:
+            basis=calendar_basis(r)
+            if basis:
+                result.append({**r,'calendar_basis':basis})
+    return result
+
+def historic_calendar_years(rows):
+    """Keep actual individual manufacture dates distinct from production spans."""
+    years=set(period_years(rows,include_observations=False))
+    for r in rows:
+        y=number(r.get('제작·확인연도'))
+        basis=str(r.get('연도 기준') or '')
+        status=str(r.get('개별 출처 대조 상태') or '')
+        source=str(r.get('출처 URL') or '')
+        if not y or not source.startswith('https://') or '미대조' in status:
+            continue
+        if any(x in basis for x in ('미확인','미확정','모델연도','모델 연도','표기연도','표기 연도','발행연도','형식표','목록','등록')):
+            continue
+        if basis in ('제작','제작연도','제작 연도','박물관 소장차 제작연도','박물관 소장 차량 제작연도') or '생산 시작' in basis or '최초 생산연도' in basis:
+            years.add(y)
+    return tuple(sorted(years))

@@ -5,6 +5,9 @@ on:
       - '.github/workflows/catalog-name-verification.yml'
       - 'catalog.py'
       - 'research_catalog.py'
+      - 'timeline_rules.py'
+      - 'explorer.py'
+      - 'tests/test_calendar_integrity.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +23,8 @@ jobs:
       - name: Compile and inspect actual catalog
         shell: bash
         run: |
-          python -m py_compile catalog.py research_catalog.py
+          python -m py_compile catalog.py research_catalog.py timeline_rules.py explorer.py
+          python -m unittest discover -s tests -p test_calendar_integrity.py
           mkdir -p .audit_stage/catalog_data
           cp catalog.py .audit_stage/catalog.py
           cp maker_evidence.zlib sale_evidence.zlib .audit_stage/catalog_data/

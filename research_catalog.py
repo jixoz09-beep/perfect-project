@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 
 import classic_research as cr
-from timeline_rules import period_years, explicit_source_interval, dated_label, apply_timeline, timeline_vehicle, timeline_details, photo_source_links
+from timeline_rules import period_years, explicit_source_interval, dated_label, apply_timeline, timeline_vehicle, timeline_details, photo_source_links, confirmed_calendar_rows, historic_calendar_years
 
 COUNTRIES = {'미국':'US','프랑스':'FR','영국':'GB','독일':'DE','이탈리아':'IT','벨기에':'BE','체코':'CZ','캐나다':'CA','네덜란드':'NL','대한민국':'KR','스페인':'ES','러시아':'RU','오스트리아':'AT','스위스':'CH','일본':'JP','호주':'AU','헝가리':'HU','스웨덴':'SE','뉴질랜드':'NZ','아르헨티나':'AR','노르웨이':'NO','소련':'SU','폴란드':'PL','파키스탄':'PK','핀란드':'FI','덴마크':'DK','동독':'DD','중국':'CN','칠레':'CL','라트비아':'LV'}
 MAKER_KO = {'Peugeot':'푸조','De Dion-Bouton':'드 디옹 부통','Hudson':'허드슨','White':'화이트','Kissel':'키셀','Chalmers':'차머스','Fiat':'피아트','Franklin':'프랭클린','Overland':'오버랜드','Haynes':'헤인스','Delahaye':'들라에','Cole':'콜','Velie':'벨리','Mitchell':'미첼','Auburn':'오번','Moon':'문','Knox':'녹스','Benz & Cie.':'벤츠','Packard':'팩커드','Ford':'포드','Renault':'르노','Buick':'뷰익','Cadillac':'캐딜락','Oldsmobile':'올즈모빌','Daimler':'다임러','Winton':'윈턴','Stutz':'스터츠','Hupmobile':'허프모빌','Rolls-Royce':'롤스로이스','Napier':'네이피어','Panhard et Levassor':'파나르 르바소르','Dodge':'닷지','Chevrolet':'쉐보레','Studebaker':'스터드베이커','Pierce-Arrow':'피어스 애로','Maxwell':'맥스웰','Oakland':'오클랜드','Rambler':'램블러','Brush':'브러시','Stanley':'스탠리','Cartercar':'카터카','Simplex':'심플렉스','Locomobile':'로코모빌','Chrysler':'크라이슬러','Wolseley':'울즐리','Austin':'오스틴','Lancia':'란치아','Humber':'험버','Rover':'로버','Opel':'오펠','Darracq':'다라크','Mors':'모르스'}
@@ -166,7 +166,8 @@ class IntegratedCatalog:
                   'year_kind':'recorded','source_kind':'historical','av_root':key,'av_group':ident,
                   'av_body':'','kept_gen':'','kept_face':'','first_year':years[0] if years else None,
                   'last_year':years[-1] if years else None,'known_year_count':len(years),
-                  'linked_record_count':len(observations),'research_provisional':True}
+                  'linked_record_count':len(observations),'research_provisional':True,
+                  'calendar_years':historic_calendar_years(rs)}
             self._cards[ident]=(card,tuple(years))
             self._observations[ident]=observations
         for gid,years in explicit_periods.items():
@@ -204,11 +205,21 @@ class IntegratedCatalog:
     @lru_cache(maxsize=8)
     def _dated_records(self,query,year,strict=False):
         base=self.base.search(query,year,None,None,strict,False,1,None)['rows']
-        return apply_timeline(self._merge_periods(base,self._extra(query,year,strict=strict)),query,year,strict)
+        return self._merge_periods(base,self._extra(query,year,strict=strict))
 
+    @lru_cache(maxsize=8)
     def annual_records(self,query,year,strict_model=False):
         base=self.base.annual_records(query,year,strict_model)
-        return tuple(sorted(apply_timeline(self._merge_periods(base,self._extra(query,year,strict=strict_model)),query,year,strict_model),key=lambda r:(r['maker_ko'],r['model_ko'],r['vehicle_id'])))
+        extra=self._extra(query,year,strict=strict_model)
+        if strict_model:
+            merged=self._merge_periods(base,extra)
+        else:
+            # Filter weak observations before merging, so a raw registration
+            # cannot suppress an independently documented period extension.
+            merged=self._merge_periods(confirmed_calendar_rows(base,year),
+                                       confirmed_calendar_rows(extra,year))
+            merged=confirmed_calendar_rows(apply_timeline(merged,query,year,False),year)
+        return tuple(sorted(merged,key=lambda r:(r['maker_ko'],r['model_ko'],r['vehicle_id'])))
 
     def annual_country_counts(self,query,year,strict_model=False):
         return dict(Counter(r['origin_code'] for r in self.annual_records(query,year,strict_model)))

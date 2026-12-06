@@ -62,7 +62,7 @@ def _map_renderer(markup, styles, script):
     )
 
 
-ANNUAL_SCOPE = '선택 연도 전체 자료'
+ANNUAL_SCOPE = '확인된 생산·판매·출시 연도'
 
 DEFAULTS={'query':'','map_year':2026,'year_scope':ANNUAL_SCOPE,'strict_model':False,'country_choice':'','maker_choice':'','selected_codes':None,'selected_feature':None,'selected_region':'','selected_vehicle':None,'page_number':1,'all_country_labels':False}
 
@@ -92,6 +92,10 @@ def map_selection_changed(catalog):
 def show():
     for key, default in DEFAULTS.items():
         st.session_state.setdefault(key, st.session_state.get("explorer_settings", {}).get(key, default))
+    if st.session_state.get('year_scope')=='선택 연도 전체 자료':
+        st.session_state.year_scope=ANNUAL_SCOPE
+        st.session_state.strict_model=False
+        st.session_state.page_number=1
     if not st.session_state.get('annual_scope_initialized'):
         if st.session_state.year_scope in ('선택 연도', '판매 확인 연도', '자료 기록연도'):
             st.session_state.year_scope = ANNUAL_SCOPE
@@ -314,6 +318,7 @@ def show():
       scope={'선택 연도':ANNUAL_SCOPE,'전체 연도':'전체 차량 자료'}.get(scope,scopes[0])
       st.session_state.year_scope=scope
      combined_scope=scope==ANNUAL_SCOPE
+     if combined_scope:strict=False
      sale_scope='sale' if scope.startswith('판매 확인') else 'release' if scope=='제조사 출시 기록' else ''
      search_year=None if scope in ('판매 확인 전체 연도','전체 차량 자료','연도 미확인') else year
      unknown=scope=='연도 미확인'
@@ -337,10 +342,10 @@ def show():
      a,b,c,d=st.columns([1.2,1.4,1.7,1.3])
      with a:st.selectbox('검색 연도 범위',scopes,key='year_scope',on_change=filters_changed)
      if combined_scope:
-      st.caption('선택 연도의 차량 기록과 판매 자료를 함께 보여 줍니다. 판매 근거가 있는 카드는 판매 표시가 붙습니다.')
+      st.caption('출처에 확인된 실제 생산·판매·제작·출시 시점과 명시적 기간만 표시합니다. 모델 연식, 등록연도, 관측연도만 확인된 차량은 자료 기록연도 또는 전체 차량 자료에서 확인할 수 있습니다.')
      if sale_scope=='sale':
       st.caption('판매 근거가 연결된 제조사와 차량만 표시됩니다.')
-      st.button('선택 연도 전체 자료 보기',on_click=show_annual_records)
+      st.button('확인된 생산·판매·출시 연도 보기',on_click=show_annual_records)
      country_values=['']+sorted(counts,key=catalog.country_name)
      if st.session_state.country_choice=='@map':country_values.insert(1,'@map')
      if st.session_state.country_choice not in country_values:country_values.append(st.session_state.country_choice)
@@ -357,7 +362,7 @@ def show():
      names={row['maker_key']:row['name_ko'] for row in options};names['']='모든 제조사'
      if st.session_state.maker_choice not in names:st.session_state.maker_choice=''
      with c:st.selectbox('제조사',list(names),format_func=lambda key:names[key],key='maker_choice',on_change=filters_changed)
-     if not sale_scope:
+     if not sale_scope and not combined_scope:
       with d:st.checkbox('확인된 모델 연식만',key='strict_model',on_change=filters_changed,help='자료 기록 가운데 모델 연식으로 분류된 기록을 표시합니다.')
      if choice:st.button('국가 선택 해제',on_click=clear_country)
      if combined_scope:
@@ -407,6 +412,7 @@ def show():
          else:st.markdown('<div class="photo-pending">사진 준비 중</div>',unsafe_allow_html=True)
          st.markdown('<div class="car-meta">'+html.escape(record['maker_ko'])+' · '+html.escape(catalog.country_name(record['origin_code']))+'</div><div class="car-title">'+html.escape(record['model_ko'])+'</div>',unsafe_allow_html=True)
          tags=[catalog.identity_year_label(record),*catalog.identity_badges(record)]
+         if record.get('calendar_basis'):tags.append(record['calendar_basis'])
          basis=record.get('year_kind')
          if basis=='model':tags.append('모델 연식 · 출시·판매연도와 다름')
          elif basis in ('registration','approval','mixed'):tags.append('등록·승인 자료 · 판매 미확정')
