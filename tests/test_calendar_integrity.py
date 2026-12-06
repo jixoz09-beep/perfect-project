@@ -113,6 +113,26 @@ class CalendarIntegrity(unittest.TestCase):
         for y in range(1929,1934):
             self.assertIn('AVTIMELINE-volvo-pv6502',{r['vehicle_id'] for r in apply_timeline([], '볼보',y)})
         self.assertNotIn('AVTIMELINE-volvo-pv6502',{r['vehicle_id'] for r in apply_timeline([], '볼보',1934)})
+    def test_audited_country_gap_ranges(self):
+        for key,a,b,country in (
+            ('hyundai-pony-family',1975,1990,'KR'),
+            ('hyundai-stellar-family',1983,1997,'KR'),
+            ('hyundai-pony-excel-family',1985,1989,'KR'),
+            ('skoda-octavia1959-saloon',1959,1964,'CZ'),
+            ('skoda-octavia1961-combi',1961,1971,'CZ'),
+            ('skoda-1000mb',1964,1969,'CZ'),
+            ('skoda-110r',1970,1980,'CZ'),
+            ('skoda-favorit-family',1987,1994,'CZ'),
+            ('skoda-felicia1994-hatch',1994,2001,'CZ'),
+            ('skoda-felicia1995-combi',1995,2001,'CZ'),
+            ('skoda-felicia1995-pickup',1995,2001,'CZ'),
+            ('daf-600',1959,1963,'NL'),('daf-33',1967,1974,'NL')):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y) if r['origin_code']==country})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+        self.assertEqual(timeline_vehicle('AVTIMELINE-hyundai-pony-family')['gap_scope'],'family')
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
