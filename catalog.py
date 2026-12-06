@@ -4834,25 +4834,31 @@ def _prebuilt_tag():
 def _use_prebuilt():
     return os.environ.get('AUTOVERSE_BUILD_LOCAL')!='1' and (ROOT/'autoverse_records_manifest.json').is_file()
 
-@_build_once
-def _prebuilt_manifest():
-    import urllib.request
-    tag=_prebuilt_tag()
-    url='https://github.com/'+_PUBLIC_BUILD_REPO+'/releases/download/'+tag+'/build-manifest.json'
-    try:
-        request=urllib.request.Request(url,headers={'User-Agent':'AUTOVERSE-catalog/1'})
-        with urllib.request.urlopen(request,timeout=15) as response:
-            payload=response.read(65537)
-        if len(payload)>65536:raise ValueError('manifest too large')
-        info=json.loads(payload)
-        if info.get('tag')!=tag:raise ValueError('wrong catalog revision')
-        return info
-    except (OSError,ValueError) as e:
-        raise ValueError('이 버전의 경량 검색 DB가 아직 준비되지 않았거나 내려받을 수 없습니다. 원본 자료는 보존되어 있습니다.') from e
+# Last confirmed complete, schema-compatible deployment (521730 original
+# observations). Keep the immutable pair together; never build a large index
+# in the hosted app merely because a newer release has not arrived yet.
+_PREBUILT_SAFE_RELEASE = {
+    'tag':'catalog-db-e05380ac6a68177cd763d2bf',
+    'records':521730,
+    'files':{
+        'catalog':{'bytes':158580736,'sha256':'1d10de721c07aafad00e6cd30b35c61d29008941187b76b84977f6b7536ce0c5'},
+        'index':{'bytes':144429056,'sha256':'1993f6d8f562362c68b35fd2134d125486ac1f783ecf74885fe5b4d694a0c31b'},
+    },
+}
 
-def _prebuilt_sqlite(kind):
+def _read_release_manifest(tag):
     import urllib.request
-    info=_prebuilt_manifest()
+    url='https://github.com/'+_PUBLIC_BUILD_REPO+'/releases/download/'+tag+'/build-manifest.json'
+    request=urllib.request.Request(url,headers={'User-Agent':'AUTOVERSE-catalog/1'})
+    with urllib.request.urlopen(request,timeout=8) as response:
+        payload=response.read(65537)
+    if len(payload)>65536:raise ValueError('manifest too large')
+    info=json.loads(payload)
+    if info.get('tag')!=tag:raise ValueError('wrong catalog revision')
+    return info
+
+def _prebuilt_sqlite(kind,info):
+    import urllib.request
     entry=info['files'][kind]
     filename=kind+'.sqlite.gz'
     expected=entry['sha256']
@@ -4865,31 +4871,80 @@ def _prebuilt_sqlite(kind):
     with tempfile.TemporaryDirectory(prefix='av-prebuilt-',dir=dest.parent) as tmp:
         output=Path(tmp)/'db.sqlite'
         digest=hashlib.sha256();written=0
-        try:
-            request=urllib.request.Request(url,headers={'User-Agent':'AUTOVERSE-catalog/1'})
-            with urllib.request.urlopen(request,timeout=60) as response,gzip.GzipFile(fileobj=response) as stream,output.open('wb') as out:
-                while block:=stream.read(256*1024):
-                    written+=len(block)
-                    if written>size:raise ValueError('검색 DB 크기 초과')
-                    digest.update(block);out.write(block)
-            if written!=size or digest.hexdigest()!=expected:raise ValueError('검색 DB 무결성 불일치')
-            with sqlite3.connect(output.as_uri()+'?mode=ro&immutable=1',uri=True) as db:
-                table='vehicles' if kind=='catalog' else 'vehicle_keys'
-                if not db.execute('SELECT 1 FROM '+table+' LIMIT 1').fetchone():
-                    raise ValueError('검색 DB가 비어 있습니다.')
-            os.replace(output,dest)
-        except OSError as e:
-            raise ValueError('경량 검색 DB 다운로드에 실패했습니다. 원본 자료는 변경되지 않았습니다.') from e
+        request=urllib.request.Request(url,headers={'User-Agent':'AUTOVERSE-catalog/1'})
+        with urllib.request.urlopen(request,timeout=60) as response,gzip.GzipFile(fileobj=response) as stream,output.open('wb') as out:
+            while block:=stream.read(256*1024):
+                written+=len(block)
+                if written>size:raise ValueError('검색 DB 크기 초과')
+                digest.update(block);out.write(block)
+        if written!=size or digest.hexdigest()!=expected:
+            raise ValueError('검색 DB 무결성 불일치')
+        with sqlite3.connect(output.as_uri()+'?mode=ro&immutable=1',uri=True) as db:
+            table='vehicles' if kind=='catalog' else 'vehicle_keys'
+            if not db.execute('SELECT 1 FROM '+table+' LIMIT 1').fetchone():
+                raise ValueError('검색 DB가 비어 있습니다.')
+        os.replace(output,dest)
     return dest
+
+def _validate_prebuilt_pair(catalog_file,index_file,info):
+    # Verify the same release has compatible schemas and counts before caching.
+    with sqlite3.connect(catalog_file.as_uri()+'?mode=ro&immutable=1',uri=True) as db:
+        _configure_sqlite(db,'main')
+        db.execute('ATTACH DATABASE ? AS av_idx',(index_file.as_uri()+'?mode=ro&immutable=1',))
+        _configure_sqlite(db,'av_idx')
+        for schema,table,required in (
+            ('main','vehicles',{'vehicle_id','year','year_kind','source_markets'}),
+            ('main','models',{'model_id','raw_name','name_ko','maker_id'}),
+            ('main','makers',{'maker_id','maker_key','origin_code','name_ko'}),
+            ('av_idx','vehicle_keys',{'vehicle_id','root','brand','origin','year','group_id','body','gen','face'}),
+            ('av_idx','cards',{'group_id','first_year','last_year','source_count'}),
+        ):
+            columns={row[1] for row in db.execute('PRAGMA '+schema+'.table_info('+table+')')}
+            if not required.issubset(columns):raise ValueError('검색 DB 스키마 불일치: '+table)
+        records=info['records']
+        if not isinstance(records,int) or records<=0:raise ValueError('검색 DB 기록 수 오류')
+        if db.execute('SELECT COUNT(*) FROM vehicles').fetchone()[0]!=records or db.execute('SELECT COUNT(*) FROM av_idx.vehicle_keys').fetchone()[0]!=records:
+            raise ValueError('검색 DB 기록 수 불일치')
+
+@_build_once
+def _prebuilt_pair():
+    errors=[]
+    try:
+        requested=_prebuilt_tag()
+    except (OSError,ValueError) as exc:
+        requested=''
+        errors.append(str(exc))
+    candidates=[]
+    if requested and requested!=_PREBUILT_SAFE_RELEASE['tag']:
+        try:candidates.append((_read_release_manifest(requested),False))
+        except (OSError,ValueError,KeyError,TypeError) as exc:errors.append(str(exc))
+    candidates.append((_PREBUILT_SAFE_RELEASE,requested!=_PREBUILT_SAFE_RELEASE['tag']))
+    for info,fallback in candidates:
+        try:
+            catalog_file=_prebuilt_sqlite('catalog',info)
+            index_file=_prebuilt_sqlite('index',info)
+            _validate_prebuilt_pair(catalog_file,index_file,info)
+            return catalog_file,index_file,info,fallback
+        except (OSError,ValueError,KeyError,TypeError,sqlite3.Error,EOFError) as exc:
+            errors.append(info.get('tag','unknown')+': '+str(exc))
+    raise ValueError('최신 및 이전 검증 검색 DB를 읽지 못했습니다. 원본 자료는 보존되어 있습니다. ('+'; '.join(errors)+')')
+
+def _prebuilt_manifest():
+    return _prebuilt_pair()[2]
+
+def prebuilt_status():
+    if not _use_prebuilt():return {'fallback':False}
+    _,_,info,fallback=_prebuilt_pair()
+    return {'fallback':fallback,'tag':info['tag'],'records':info['records']}
 
 @_build_once
 def database_path():
-    if _use_prebuilt():return _prebuilt_sqlite('catalog')
+    if _use_prebuilt():return _prebuilt_pair()[0]
     return _LOCAL_DATABASE_PATH()
 
 @_build_once
 def _av_index_path_v4():
-    if _use_prebuilt():return _prebuilt_sqlite('index')
+    if _use_prebuilt():return _prebuilt_pair()[1]
     return _LOCAL_DISPLAY_INDEX()
 
 
