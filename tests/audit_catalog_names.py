@@ -58,6 +58,23 @@ def run(c, ic, output=Path("catalog-name-audit")):
     assert c._av14_choose_brand('raw-7992bbe986e98067','란디니','Alpine 65','') == 'landini'
     assert c._AV_KNOWN_BRANDS['landini']=='IT'
     print("Landini source-key regression passed",flush=True)
+    # Source-scoped model discrimination must not collapse unrelated makes.
+    for key,label,raw,expected in (
+        ('raw-f69e1b00908837bf','피지오','HEMERA','pgofrance'),
+        ('raw-f69e1b00908837bf','피지오','Bug Racer 600','pgotaiwan'),
+        ('raw-f69e1b00908837bf','피지오','Q2044079',None),
+        ('raw-f709dff367cf082a','재크 자동차','JAC Jiayue A5','jac'),
+        ('raw-f709dff367cf082a','재크 자동차','Maextro S800',None),
+        ('raw-9808bacee06d06de','에스에이아이씨 - 지엠 - 우링','Baojun 360','baojun'),
+        ('raw-9808bacee06d06de','에스에이아이씨 - 지엠 - 우링','우링 에어 EV','wuling'),
+        ('raw-dea051b50c78b70b','비엠더벌우/ 에이엘피아이엔에이','BMW ALPINA B5','alpina'),
+        ('raw-dea051b50c78b70b','비엠더벌우/ 에이엘피아이엔에이','-',None),
+        ('raw-unrelated','피지오','HEMERA',None),
+    ):
+        assert c._av30_split_maker(key,label,raw,'')==expected,(key,label,raw,expected)
+    assert c._AV_KNOWN_BRANDS['pgotaiwan']=='TW'
+    assert c._AV_KNOWN_BRANDS['pgofrance']=='FR'
+    print("Model-specific manufacturer split regression passed",flush=True)
     counts = Counter()
     samples = defaultdict(list)
     maker_inventory = Counter()
@@ -237,6 +254,17 @@ def run(c, ic, output=Path("catalog-name-audit")):
                     emit("missing_source_identity","source",row)
                 if not raw and not ko:
                     emit("missing_source_model","source",row)
+                split_expected=c._av30_split_maker(source_maker,source_label,raw,ko)
+                if split_expected:
+                    counts['model_split_source_rows'] += 1
+                    if brand==split_expected:
+                        counts['model_split_resolved_rows'] += 1
+                    elif brand=='unidentified':
+                        counts['model_split_unresolved_rows'] += 1
+                        emit('model_split_unresolved','source',row,split_expected)
+                    else:
+                        counts['model_split_existing_other_brand'] += 1
+                        emit('model_split_existing_other_brand','source',row,split_expected)
                 if brand == "unidentified":
                     counts["unresolved_maker_source_rows"] += 1
                     unresolved_rows.append((vid,year,source_maker,source_label,raw,ko,root,body,gen,face,gid,country))
