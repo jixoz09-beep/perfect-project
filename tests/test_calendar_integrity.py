@@ -174,6 +174,16 @@ class CalendarIntegrity(unittest.TestCase):
             self.assertTrue(any(r['origin_code']=='RU' for r in apply_timeline([], '', y)),y)
         for y in range(1948,1992):
             self.assertTrue(any(r['origin_code']=='AU' for r in apply_timeline([], '', y)),y)
+    def test_volvo_seat_gap_batch(self):
+        cases=(("volvo-pv6539",1933,1937,"SE"),("volvo-pv517",1936,1945,"SE"),("volvo-pv80110",1938,1947,"SE"),("volvo-pv8214",1947,1948,"SE"),("volvo-142",1967,1974,"SE"),("volvo-144",1966,1974,"SE"),("volvo-145",1967,1974,"SE"),("volvo-164",1968,1975,"SE"),("volvo-244",1974,1993,"SE"),("volvo-245",1974,1993,"SE"),("volvo-850-sedan",1991,1996,"SE"),("volvo-850-wagon",1993,1996,"SE"),("volvo-s40-gen1",1995,2004,"SE"),("volvo-v40-gen1",1995,2004,"SE"),("seat-ibiza-gen1",1984,1993,"ES"),("seat-ibiza-gen2",1993,2002,"ES"),("seat-ibiza-gen3-pre",2002,2006,"ES"),("seat-ibiza-gen3-fl",2006,2009,"ES"))
+        for key,a,b,country in cases:
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y) if r['origin_code']==country})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+        ids={r['vehicle_id'] for r in apply_timeline([], 'Ibiza',2006)}
+        self.assertTrue({'AVTIMELINE-seat-ibiza-gen3-pre','AVTIMELINE-seat-ibiza-gen3-fl'}<=ids)
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
