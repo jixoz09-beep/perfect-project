@@ -308,6 +308,15 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','recorded':'차량 역사 기록'}[basis])
             self.assertTrue(timeline_details(vid)['sources'])
+    def test_east_german_distinct_body_records(self):
+        for key,a,b,basis in (("awz-p70-sedan",1955,1959,"production",),("awz-p70-wagon",1956,1959,"production",),("awz-p70-coupe",1957,1959,"production",),("trabant-p50-sedan",1958,1962,"production",),("trabant-p50-wagon",1960,1962,"production",),("trabant-p60-sedan",1962,1964,"production",),("trabant-p60-wagon",1962,1965,"production",),("trabant-601-sedan",1964,1990,"production",),("trabant-601-universal",1965,1990,"production",),("trabant-11-sedan",1990,1991,"production",),("trabant-11-universal",1990,1991,"production",),("emw-3407-1953",1953,1953,"manufacture",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']=='DD'})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인'}[basis])
+            self.assertTrue(timeline_details(vid)['sources'])
+        ids={r['vehicle_id'] for r in apply_timeline([], '',1958)}
+        self.assertTrue({'AVTIMELINE-awz-p70-sedan','AVTIMELINE-awz-p70-wagon','AVTIMELINE-awz-p70-coupe'}.issubset(ids))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
