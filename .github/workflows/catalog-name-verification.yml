@@ -38,6 +38,18 @@ jobs:
           spec = importlib.util.spec_from_file_location("catalog_audit", Path(".audit_stage/catalog.py"))
           c = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(c)
+          # Simulate a not-yet-published revision before the full build:
+          # the real, verified fallback files must both load without a local build.
+          import os
+          os.environ.pop("AUTOVERSE_BUILD_LOCAL", None)
+          real_tag=c._prebuilt_tag
+          c._prebuilt_tag=lambda: "catalog-db-000000000000000000000000"
+          fallback_catalog,fallback_index,fallback_info,fallback=c._prebuilt_pair()
+          assert fallback and fallback_info["records"]==521730
+          c._validate_prebuilt_pair(fallback_catalog,fallback_index,fallback_info)
+          print("DEPLOYMENT_FALLBACK_OK",fallback_info["tag"],fallback_info["records"],flush=True)
+          c._prebuilt_tag=real_tag
+          os.environ["AUTOVERSE_BUILD_LOCAL"]="1"
           assert c.normalize_catalog_model("volkswagen", "taigun", "폭스바겐 Taigun") == "타이군"
           assert c.normalize_catalog_model("volkswagen", "ventjet7", "폭스바겐 VENTJE T7") == "Ventje T7"
           assert c._av19_strip("Volkswagen 폭스바겐 Taigun", "volkswagen") == "Taigun"
