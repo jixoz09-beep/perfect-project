@@ -2429,6 +2429,9 @@ def conditions(query='',year=None,countries=None,maker=None,strict_model=False,u
         if alias==q:add(brand,root)
     for (brand,alias),root in _AV_V10_SOURCE_BRIDGES.items():
         if alias==q:add(brand,root)
+    # Search-only Korean display aliases; never consumed by identity resolution.
+    for (brand,alias),root in _AV19_DISPLAY_SEARCH_ONLY.items():
+        if alias==q:add(brand,root)
     for brand,names in _AV_MARKET_ALIASES.items():
         if q in names:add(brand,names[q])
     bad=_AV_KOREAN_BAD_ROMANIZATION.get(q)
@@ -5713,3 +5716,20 @@ for _brand,_rows in _AV19_KO_DISPLAY_ROWS.items():
         for _term in _maker_display_search_terms(_brand):
             _AV19_COMBINED_QUERY.setdefault(normalize(_term+_korean),set()).add((_brand,_root))
 _AV_V9_IDENTITY_VERSION += '-display-ko-r12-maker-r13'
+
+
+# V19.13a: a Korean display-only alias must be searchable without typing
+# the manufacturer. Keep the existing query's matches, body filters and
+# maker/country/year constraints; add only exact name-to-root alternatives.
+_AV19_DISPLAY_SEARCH_ONLY={}
+for _brand,_rows in _AV19_KO_DISPLAY_ROWS.items():
+    for _root,_english,_korean in _rows:
+        _alias=normalize(_korean)
+        if not _alias:
+            continue
+        _key=(_brand,_alias)
+        if _AV_V10_ALIASES.get(_key,_root)!=_root:
+            continue
+        if _AV19_DISPLAY_SEARCH_ONLY.get(_key,_root)!=_root:
+            continue
+        _AV19_DISPLAY_SEARCH_ONLY[_key]=_root
