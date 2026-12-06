@@ -268,6 +268,29 @@ _PUG='https://www.media.stellantis.com/de-de/peugeot/press/'
 _FORD_SOURCE=_THF+'popular-research-topics/ford-motor-co-chronology-1903-2003'
 _PUG_SOURCE=_PUG+'kleinwagen-von-peugeot-erfolgsgeschichte-der-20-baureihe-mit-millionen-auflage'
 _GAP_RULES=(
+ ("renault-4-family","renault","르노","FR","4","르노 4 계보","Renault 4",1961,1992,"production","","","family","1961~1992년 29개국에서 생산된 전륜구동 소형차 계보. 개별 차체 및 부분변경 기간은 별도 확인한다.","https://theoriginals.renault.com/ko/renault-4",(("생산량(전체 계보)","8135424","대"),)),
+ ("renault-5-first-family","renault","르노","FR","5","르노 5 1세대 계보","Renault 5 (first generation)",1972,1985,"production","","","family","1972년 등장한 첫 르노 5 계보. 제조사 박물관의 R5 TL 자료가 제시한 계열 생산기간은 1972~1985년이며 후속 슈페르생크와 구분한다.","https://theoriginals.renault.com/ko/r5-tl",(("생산량(계열)","5580626","대"),)),
+ ("citroen-2cv-family","citroen","시트로엥","FR","2cv","2CV 계보","2 CV",1949,1990,"production","","","family","1948년 파리 모터쇼에서 공개, 1949년 7월 양산 시작. 초기 공랭식 수평대향 2기통 엔진을 사용했다. 생산량에는 소형 밴이 포함된다.","https://www.media.stellantis.com/em-en/citroen/press/historic-iconic-and-popular-the-2-cv-celebrates-its-75th-birthday",(("배기량(초기)","375","cc"),("출력(초기)","9","bhp"),("최고속도(초기)","50","km/h"),("생산량(계열)","5114969","대"))),
+ ("peugeot-205-family","peugeot","푸조","FR","205","205 계보","205",1983,1998,"production","","","family","1983년 등장해 1998년 생산 종료된 소형차. 3·5도어 해치백, 카브리올레 및 밴은 별도 차체이며 이 기록은 전체 계보의 기간이다.","https://www.media.stellantis.com/em-en/peugeot/press/the-peugeot-205-is-turning-40-an-alluring-sacred-number",(("생산량(계열)","5278050","대"),)),
+ ("peugeot-104-family","peugeot","푸조","FR","104","104 계보","104",1972,1988,"production","","","family","1972~1988년 생산된 소형차 계보. 제조사 연혁에는 약 160만 대 생산이 기록된다.","https://www.media.stellantis.com/de-de/peugeot/press/kleinwagen-von-peugeot-eine-erfolgsgeschichte-die-vor-uber-100-jahren-beginnt",(("생산량(약)","1600000","대"),)),
+ ("morris-minor-family","morris","모리스","GB","minor","마이너 계보","Minor",1948,1971,"production","","","family","1948~1971년 생산된 모리스 마이너 계보. 트래블러 왜건은 1953년 도입되어 1971년까지 생산됐으며 세단 종료 시점과 구분한다.","https://www.britishmotormuseum.co.uk/online-collections/details-page?row_id=76417800309",(("생산량(약, 전체 계보)","1600000","대"),)),
+ ("morris-mini-mk1","morris","모리스","GB","mini","미니 마이너 Mk I","Mini-Minor Mk I",1959,1967,"production","sedan","2도어 세단","body","알렉 이시고니스가 개발한 초대 미니 마이너. 1959년 8월~1967년 10월 생산.","https://www.bmwgroup-classic.com/en/models/mini-classics/product-description-page.ad-788-1.morris-mini-minor.html",(("출력","34","hp"),)),
+ ("morris-mini-mk2","morris","모리스","GB","mini","미니 Mk II","Mini Mk II",1967,1969,"production","sedan","2도어 세단","body","1967년 10월 등장한 Mk II. 850 및 1000 엔진 선택지는 별도 트림으로 세지 않는다.","https://www.bmwgroup-classic.com/en/models/mini-classics/product-description-page.ad-1107-1.morris-mini-1000-mk-ii.html",()),
+ ("morris-mini-traveller-mk1","morris","모리스","GB","mini","미니 트래블러 Mk I","Mini-Traveller Mk I",1960,1967,"production","wagon","왜건","body","1960년 9월~1967년 10월 생산된 창문이 달린 왜건형 미니.","https://www.bmwgroup-classic.com/en/models/mini-classics/product-description-page.ad-1079-1.morris-mini-traveller.html",()),
+ ("morris-mini-traveller-mk2","morris","모리스","GB","mini","미니 트래블러 Mk II","Mini-Traveller Mk II",1967,1969,"production","wagon","왜건","body","1967년 10월~1969년 11월 생산된 후속 왜건. 998cc 엔진이 사용됐다.","https://www.bmwgroup-classic.com/en/models/mini-classics/product-description-page.ad-1110-1.morris-mini-traveller-mk-ii.html",(("배기량","998","cc"),("출력","39","bhp"))),
+ ("mini-1969-saloon","mini","미니","GB","mini","미니 세단 (1969)","Mini Saloon (1969)",1969,1980,"production","sedan","2도어 세단","body","1969년 10월부터 별도 Mini 브랜드로 판매된 세단. 850·1000 엔진은 같은 차체의 선택 사양으로 통합. 1000 생산은 1980년 9월까지.","https://www.bmwgroup-classic.com/en/models/mini-classics/product-description-page.ad-1108-1.mini-1000.html",()),
+ ("mini-1969-van","mini","미니","GB","mini","미니 밴 (1969)","Mini Van (1969)",1969,1983,"production","van","밴","body","1969년 10월~1983년 5월 생산된 화물 밴. 850·1000 엔진 선택을 별도 차종으로 세지 않는다.","https://www.bmwgroup-classic.com/en/models/mini-classics/product-description-page.ad-1136-1.mini-van-1000.html",()),
+ ("mini-1969-pickup","mini","미니","GB","mini","미니 픽업 (1969)","Mini Pick-up (1969)",1969,1983,"production","pickup","픽업","body","1969년 10월~1983년 5월 생산된 픽업형. 엔진별 트림은 통합했다.","https://www.bmwgroup-classic.com/en/models/mini-classics/product-description-page.ad-1139-1.mini-pick-up-1000.html",()),
+ ("fiat-500-d","fiat","피아트","IT","500","500 D","500 D",1960,1965,"production","sedan","2도어 세단","body","1960~1965년 생산된 500 D. 전면에 연료탱크가 있으며 용량은 22L로 확대됐다.","https://www.media.stellantis.com/uk-en/fiat/press/preview-the-new-fiat-500",(("연료탱크","22","L"),)),
+ ("fiat-500-f-l","fiat","피아트","IT","500","500 F (L 포함)","500 F (including L)",1965,1972,"production","sedan","2도어 세단","body","1965년 등장한 500 F. 1968년 추가된 고급 사양 L은 별도 트림으로 세지 않는다. 1972년 종료.","https://www.media.stellantis.com/uk-en/fiat/press/preview-the-new-fiat-500",()),
+ ("fiat-500-r","fiat","피아트","IT","500","500 R","500 R",1972,1975,"production","sedan","2도어 세단","body","1972~1975년 생산된 초기 500 계보의 마지막 시리즈. 테르미니 이메레세 생산량은 16만 8천 대 이상.","https://www.media.stellantis.com/em-en/heritage-hub-italy/press/heritage-hub-hosts-the-exhibition-the-italy-we-love-welcome-to-the-home-of-the-fiat-500",()),
+ ("fiat-600-family","fiat","피아트","IT","600","600 계보","600",1955,1970,"production","","","family","1955년 등장한 대중형 소형차. 제조사 자료에 따르면 미라피오리 공장에서 1955~1970년 2,777,313대 생산.","https://www.media.stellantis.com/uk-en/fiat/press/preview-the-new-fiat-500",(("미라피오리 생산량","2777313","대"),)),
+ ("ford-v8-1932","ford","포드","US","v8","V8 (1932)","V-8 (1932)",1932,1932,"production","","","family","1932년 처음 생산된 저가형 V8 엔진 탑재 포드 자동차. 해당 연도의 생산 개시 기록이며 전체 엔진 사용 기간과 구분한다.","https://www.thehenryford.org/collections/explore/sets/detail/henry-ford-post-model-t",()),
+ ("ford-v8-1933","ford","포드","US","v8","V8 (1933년 기록)","V-8 (1933)",1933,1933,"recorded","","","family","박물관 소장 자료에 1933년 포드 V8 자동차의 전면이 기록돼 있다. 차체 형식 및 생산기간은 미확정.","https://www.thehenryford.org/collections/explore/artifact/164437",()),
+ ("ford-v8-1934","ford","포드","US","v8","V8 (1934년 기록)","V-8 (1934)",1934,1934,"recorded","","","family","1934년 8월 새 포드 V8 자동차의 인도 기록이 남아 있다. 개별 차체의 생산기간을 추정하지 않는다.","https://www.thehenryford.org/collections/explore/artifact/285795",()),
+ ("ford-1937-roadster","ford","포드","US","v8","V8 로드스터 (1937)","V-8 Roadster (1937)",1937,1937,"recorded","roadster","로드스터","body","헨리 포드 박물관에 보존된 1937년형 로드스터 광고 자료. 판매 라인업 기록으로 연간 생산량은 미확정.","https://www.thehenryford.org/collections/explore/artifact/17188",()),
+ ("ford-1940-tudor","ford","포드","US","v8","V8 튜더 (1940)","V-8 Tudor (1940)",1940,1940,"recorded","sedan","2도어 세단","body","1940년형 포드 V8 스탠더드 튜더의 박물관 기록. 해당 모델의 연도 기록으로 생산기간 전체는 미확정.","https://www.thehenryford.org/collections/explore/artifact/42424",()),
+ ("ford-f1-1948","ford","포드","US","f1","F-1 픽업 (1948)","F-1 Pickup (1948)",1948,1948,"introduction","pickup","픽업","body","1948년 출시된 F시리즈의 첫 반톤 픽업. 전후 처음으로 새로 설계된 포드 트럭.","https://www.thehenryford.org/collections/explore/artifact/271123",()),
  ("hyundai-pony-family","hyundai","현대","KR","pony","포니·포니2 계보","Pony / Pony II",1975,1990,"production","","","family","현대 공식 모델 연혁의 포니 계보 기간. 1975년 12월 첫 세단, 1976년 픽업, 1977년 왜건, 1980년 3도어 해치백, 1982년 포니2가 출시됐다. 개별 차체의 종료연도가 아니라 계보 전체 기간이며, 세부 형식이 확인된 연도에는 해당 형식을 우선한다.","https://www.hyundai.com/worldwide/ko/footer/corporate/vehicle-history/1970/pony",(("설계자","조르제토 주지아로",""),)),
  ("hyundai-stellar-family","hyundai","현대","KR","stellar","스텔라 계보","Stellar",1983,1997,"production","","","family","1983년 출시된 독자 모델 중형 세단 계보. 현대 공식 모델 연혁의 전체 기간이며 각 부분변경 및 시장별 판매기간은 별도 확인 대상이다.","https://www.hyundai.com/worldwide/ko/footer/corporate/vehicle-history/1980/stellar",(("설계자","조르제토 주지아로",""),)),
  ("hyundai-pony-excel-family","hyundai","현대","KR","ponyexcel","포니 엑셀 계보","Pony Excel",1985,1989,"production","","","family","1985년 해외 시장을 겨냥해 등장한 포니 후속 전륜구동 모델 계보. 1986년 미국 시장 출시. 각 차체 및 판매명은 별도 자료로 구분한다.","https://www.hyundai.com/worldwide/ko/footer/corporate/vehicle-history/1980/pony-excel",()),
@@ -383,7 +406,14 @@ def _gap_match(card,other):
     names={norm(other.get(k)) for k in ('av_root','raw_model','model_ko')}
     names |= {n[len(p):] for n in tuple(names) for p in (norm(card['maker_key']),norm(card['maker_ko'])) if p and n.startswith(p)}
     if not aliases & names:return False
-    if card['gap_scope']=='family':return True
+    # Independently documented versions remain distinct at transition years.
+    if card.get('gap_rule') and other.get('gap_rule'):
+        return card['gap_rule']==other['gap_rule']
+    if card['gap_scope']=='family':
+        if card.get('gap_rule')=='renault-5-first-family':
+            version=norm(str(other.get('kept_gen') or '')+' '+str(other.get('raw_model') or ''))
+            if any(x in version for x in ('gen2','supercinq','superfive','슈페르생크')):return False
+        return True
     # A documented coupe or touring body may not disappear into a different body.
     if other.get('av_body') and card['av_body'] and other['av_body']!=card['av_body']:
         return False

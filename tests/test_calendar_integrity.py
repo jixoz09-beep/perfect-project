@@ -133,6 +133,23 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):
                 self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
         self.assertEqual(timeline_vehicle('AVTIMELINE-hyundai-pony-family')['gap_scope'],'family')
+    def test_western_country_gap_batch(self):
+        cases=(('renault-4-family',1961,1992,'FR'),('citroen-2cv-family',1949,1990,'FR'),
+               ('peugeot-205-family',1983,1998,'FR'),('morris-minor-family',1948,1971,'GB'),
+               ('mini-1969-van',1969,1983,'GB'),('fiat-600-family',1955,1970,'IT'),
+               ('ford-v8-1932',1932,1932,'US'),('ford-v8-1933',1933,1933,'US'),
+               ('ford-v8-1934',1934,1934,'US'))
+        for key,a,b,country in cases:
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y) if r['origin_code']==country})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+        for key1,key2,y in (('morris-mini-mk1','morris-mini-mk2',1967),
+                            ('morris-mini-traveller-mk1','morris-mini-traveller-mk2',1967),
+                            ('fiat-500-d','fiat-500-f-l',1965),('fiat-500-f-l','fiat-500-r',1972)):
+            ids={r['vehicle_id'] for r in apply_timeline([], '', y)}
+            self.assertTrue({'AVTIMELINE-'+key1,'AVTIMELINE-'+key2}<=ids)
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
