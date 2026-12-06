@@ -67,7 +67,8 @@ RULES=(
  ('type1','비틀 (Type 1)','Beetle Type 1',1945,2003,'sedan','세단','Type 1',VW+'beetle-kaefer-19567'),
  ('new9c','뉴 비틀','New Beetle',1997,2005,'hatchback','해치백','9C',VW+'new-beetle-19972010-19553'),
  ('new9cfl','뉴 비틀 부분변경','New Beetle facelift',2005,2010,'hatchback','해치백','9C 부분변경',VW+'new-beetle-19972010-19553'),
- ('newcabrio','뉴 비틀 카브리올레','New Beetle Cabriolet',2003,2010,'convertible','컨버터블','1Y',VW+'new-beetle-cabriolet-20032010-19556'),
+ ('newcabrio','뉴 비틀 카브리올레','New Beetle Cabriolet',2003,2005,'convertible','컨버터블','1Y',VW+'new-beetle-cabriolet-20032010-19556'),
+ ('newcabriofl','뉴 비틀 카브리올레 부분변경','New Beetle Cabriolet facelift',2005,2010,'convertible','컨버터블','1Y 부분변경',VW+'new-beetle-cabriolet-20032010-19556'),
  ('a5','비틀 (A5)','Beetle A5',2011,2016,'hatchback','해치백','A5',VW+'beetle-20112019-19559'),
  ('a5fl','비틀 (A5) 부분변경','Beetle A5 facelift',2016,2019,'hatchback','해치백','A5 부분변경',VW+'beetle-20112019-19559'),
  ('a5cab','비틀 카브리올레','Beetle Cabriolet',2012,2016,'convertible','컨버터블','5C',VW+'beetle-cabriolet-20122019-19562'),
@@ -102,7 +103,7 @@ def exact_beetle(record):
     # No substring matching: e.g. Cabriolet, RSi, Herbie, Dune remain distinct.
     names={norm(record.get(k)) for k in ('raw_model','model_ko')}
     names |= {n[len(p):] for n in tuple(names) for p in ('volkswagen','vw','폭스바겐') if n.startswith(p)}
-    generic={'beetle','비틀','type1','beetletype1','kafer','käfer','newbeetle','뉴비틀','newbeetlefacelift','뉴비틀부분변경','beetlea5','비틀a5','newbeetlecabriolet','뉴비틀카브리올레'}
+    generic={'beetle','비틀','type1','beetletype1','kafer','käfer','newbeetle','뉴비틀','newbeetlefacelift','뉴비틀부분변경','beetlea5','비틀a5','newbeetlecabriolet','뉴비틀카브리올레','newbeetlecabrioletfacelift','뉴비틀카브리올레부분변경'}
     return bool(names & generic)
 
 def apply_timeline(rows,query,year,strict=False):
@@ -166,6 +167,8 @@ def timeline_details(vid):
     extra=''
     if r[0]=='new9c':extra=' 1997년 10월 생산 개시, 1998년 1월 공식 공개. 2005년 부분변경과 구분.'
     elif r[0]=='new9cfl':extra=' 2005년 외관 변경, 2010년 7월 생산 종료.'
+    elif r[0]=='newcabrio':extra=' 2003년 생산 시작, 2005년 부분변경 이전형.'
+    elif r[0]=='newcabriofl':extra=' 2005년 IAA에서 펜더·범퍼·등화류를 변경한 부분변경형 공개. 2010년 생산 종료.'
     elif r[0]=='a5':extra=' 독일 시장 2011년 11월 출시, 2019년 7월 세계 생산 종료.'
     elif r[0]=='type1':extra=' 1938년 초기 차량과 1945년 본격 양산은 구분한다.'
     return {'history_ko':dated_label(c)+'.'+extra,'specifications':[{'label_ko':'생산기간','value':f"{c['first_year']}~{c['last_year']}",'unit':'년'},{'label_ko':'판매기간','value':'시장별 별도 확인 필요','unit':''}],

@@ -197,8 +197,8 @@ _HISTORY=[
   'history_ko':'제조사의 역사 자료에 생산 시기가 1941~1945년으로 제시된 윌리스 엠비 군용차입니다. 해당 기간의 각 연도에서 검색됩니다. 이는 개별 차량의 등록연도나 매년 새로 출시된 모델을 뜻하지 않습니다.',
   'sources':[{'label_ko':'지프 제조사 역사 · 1941~1945년 윌리스 엠비','url':'https://www.jeep.com/history/1940s.html'}]},
  {'key':'peugeot-vlv','vehicle_id':'AV-C9A021C19E97DA50C702','maker':'peugeot','name_ko':'브이엘브이',
-  'aliases':['Peugeot VLV','푸조 브이엘브이'],'ranges':[[1941,1943]],'year_kind':'production',
-  'history_ko':'푸조의 전기자동차 브이엘브이입니다. 제조사의 2020년 7월 자료는 1941년 6월~1943년 2월 생산으로 설명합니다. 다른 제조사 자료에는 종료연도가 1945년으로도 적혀 있습니다. 검색에는 두 자료가 공통으로 포함하며 구체적인 연월 자료로 확인되는 1941~1943년을 반영하고, 1944~1945년 생산은 확정하지 않았습니다.',
+  'aliases':['Peugeot VLV','푸조 브이엘브이'],'ranges':[[1941,1945]],'year_kind':'production',
+  'history_ko':'푸조의 전기자동차 브이엘브이입니다. 제조사의 2020년 7월 자료는 1941년 6월~1943년 2월 생산으로 설명합니다. 다른 제조사 자료에는 종료연도가 1945년으로도 적혀 있습니다. 출처 간 종료연도 차이는 그대로 기록하고, 검색에는 공식 자료가 제시한 가장 넓은 1941~1945년을 포함합니다. 1944~1945년의 생산 여부는 자료별로 차이가 있습니다.',
   'sources':[{'label_ko':'푸조 제조사 · 1941년 6월~1943년 2월 생산 자료','url':'https://www.media.stellantis.com/em-en/peugeot/press/from-the-peugeot-vlv-to-the-new-peugeot-e-2008-the-tale-of-an-electric-revolution'},
              {'label_ko':'푸조 제조사 · 종료연도가 다르게 표기된 자료','url':'https://www.media.stellantis.com/em-en/peugeot/press/peugeot-celebrates-electricity-on-the-peugeot-adventure-stand-at-retromobile'}]},
  {'key':'mercedes-170v-prewar','maker':'mercedesbenz','raw_name':'170 V (W 136, pre-war)',
@@ -3597,7 +3597,17 @@ def _av_assign_card_ids(rows):
     family=(brand,root)
     default_body=_AV_BODY_DEFAULT.get(family,'')
     bodies=_av_infer_version(rows,4,['']*len(rows),default_body)
-    gens=_av_infer_version(rows,5,bodies)
+    # Avoid inferring a generation from an unrelated year or registration.
+    gens=[row[5] for row in rows]
+    same_year=defaultdict(set)
+    for row,body in zip(rows,bodies):
+        _,year,_,_,_,gen,_,kind,market=row
+        if gen and year is not None and market and kind in {'model','generation','introduction','production','manufacture'}:
+            same_year[(body,year,market,kind)].add(gen)
+    for i,(row,body) in enumerate(zip(rows,bodies)):
+        _,year,_,_,_,gen,_,kind,market=row
+        options=same_year.get((body,year,market,kind),set())
+        if not gen and len(options)==1:gens[i]=next(iter(options))
     launches=defaultdict(dict)
     earliest={}
     for row,body in zip(rows,bodies):
@@ -3626,8 +3636,8 @@ def _av_assign_card_ids(rows):
     first_facelift={}
     for row,body,gen in zip(rows,bodies,gens):
         year,stage=row[1],row[6]
-        if stage and year is not None:
-            dated[(body,gen,year)].add(stage)
+        if stage and year is not None and gen and row[7] in {'model','generation','introduction','production','manufacture'} and row[8]:
+            dated[(body,gen,year,row[7],row[8])].add(stage)
             if stage!='pre':
                 key=(body,gen)
                 first_facelift[key]=min(year,first_facelift.get(key,year))
@@ -3635,8 +3645,8 @@ def _av_assign_card_ids(rows):
         vid,year,_,_,_,_,stage=row[:7]
         if stage=='pre':
             stage=''
-        elif not stage and year is not None:
-            known=dated[(body,gen,year)]
+        elif not stage and year is not None and gen and row[7] in {'model','generation','introduction','production','manufacture'} and row[8]:
+            known=dated[(body,gen,year,row[7],row[8])]
             # An unchanged facelift identity can absorb model years sharing
             # explicit same-year facelift evidence after its first observation.
             if len(known)==1 and 'pre' not in known and year>first_facelift.get((body,gen),year):
@@ -4748,7 +4758,7 @@ for _brand in _AV_DISPLAY_BRANDS:
         _AV_PRESENTATION_BRAND_QUERY.setdefault(_term, set()).add(_brand)
 for _term, _brand in _AV19_BRAND_KEYS.items():
     _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_term), set()).add(_brand)
-_AV_V9_IDENTITY_VERSION = 'v19-exact-korean-names-and-marque-prefixes-20261207-r2'
+_AV_V9_IDENTITY_VERSION = 'v20-source-year-market-version-20261207-r1'
 # Mazda's numbered nameplates must retain the same identity after stripping the marque.
 for _number in ('2', '3', '6'):
     _AV_V10_ALIASES.setdefault(('mazda', _number), 'mazda'+_number)

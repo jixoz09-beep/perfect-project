@@ -47,7 +47,18 @@ jobs:
           assert c._av_canonical_brand_year("ssangyong", "", "", 2024) == "kgm"
           assert c._av_global_root("chevrolet", "Bolt", "", 2020) != c._av_global_root("chevrolet", "Volt", "", 2020)
           assert c._av_global_root("toyota", "Yaris", "", 2024) != c._av_global_root("toyota", "Yaris Cross", "", 2024)
-          print("Name and identity regression checks passed.")
+          sample = [
+              ("old", 1999, "example", "sample", "sedan", "gen1", "", "model", "US"),
+              ("registration", 2026, "example", "sample", "sedan", "", "", "registration", "US"),
+              ("ambiguous", 2026, "example", "sample", "sedan", "", "", "model", "US"),
+          ]
+          assigned = {vid: gen for body,gen,stage,group,vid in c._av_assign_card_ids(sample)}
+          assert assigned["old"] == "gen1"
+          assert assigned["registration"] == ""
+          assert assigned["ambiguous"] == ""
+          vlv=next(e for e in c._HISTORY if e["key"]=="peugeot-vlv")
+          assert vlv["ranges"] == [[1941,1945]]
+          print("Name, calendar provenance and identity regression checks passed.")
           with c.connection() as con:
               original = con.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0]
               indexed, groups = con.execute("SELECT COUNT(*), COUNT(DISTINCT group_id) FROM av_idx.vehicle_keys").fetchone()
@@ -61,4 +72,17 @@ jobs:
           for name in ("Taigun", "타이군"):
               result = c.search(name, None, None, None, False, False, 1, None)
               print(name, result["total"])
+          ic=research_catalog.integrate(c,Path.cwd())
+          ic._build()
+          print(dict(research_rows=len(ic.rows),linked_groups=len(ic._linked),period_groups=len(ic._linked_periods),supplementary_cards=len(ic._cards)))
+          for year in (1944,1999,2005,2010,2019,2026):
+              selected=ic.annual_records("비틀",year,False)
+              ids={r["vehicle_id"] for r in selected}
+              assert len(ids)==len(selected)
+              assert sum(ic.annual_country_counts("비틀",year,False).values())==len(selected)
+              print("Beetle",year,len(selected))
+              if year==2005:
+                  assert {"AVTIMELINE-newcabrio","AVTIMELINE-newcabriofl"} <= ids
+              if year==2026:
+                  assert not any(v.startswith("AVTIMELINE-") for v in ids)
           PY
