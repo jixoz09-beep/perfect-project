@@ -5246,3 +5246,49 @@ _av19_prefixes.cache_clear()
 _av19_prefix_patterns.cache_clear()
 _av19_compact_patterns.cache_clear()
 _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
+
+
+# V19.8: audited original maker-field spellings. These are exact source key
+# AND label pairs, not a guess from the model name or registration country.
+# Official manufacturer/collection references:
+# https://www.changan.com.cn/AboutUs/
+# https://vinfastauto.us/story
+# https://www.thehenryford.org/collections/explore/artifact/100434
+# https://www.blue-bird.com/about-us/
+# https://en.yutong.com/about/about-yutong/
+# https://www.neoplan.com/global/en/
+_AV19_AUDITED_MAKER_FIELDS = {
+    ('raw-526f000365a04c1c','창안 자동차'): ('changan','CN','창안','Changan Automobile','Changan'),
+    ('raw-6fc7cb2f75b7ccc8','브이아이엔에프에이에스티'): ('vinfast','VN','빈패스트','VinFast'),
+    ('raw-3c8e2f0da6f74d51','스튜더베이커'): ('studebaker','US','스터드베이커','Studebaker'),
+    ('raw-4ce3126c8f2a967e','브루 버드'): ('bluebird','US','블루버드','Blue Bird Corporation','Blue Bird'),
+    ('raw-82ccd7203184cd2c','와이유티오엔지'): ('yutong','CN','위통','Zhengzhou Yutong','Yutong'),
+    ('raw-ec465d20c0fe3c94','네오플랜'): ('neoplan','DE','네오플란','NEOPLAN'),
+}
+_AV19_AUDITED_MAKER_PAIRS = {
+    (key,_av14_key(label)):data[0]
+    for (key,label),data in _AV19_AUDITED_MAKER_FIELDS.items()
+}
+for (_source,_source_label),(_brand,_origin,_display,*_latin) in _AV19_AUDITED_MAKER_FIELDS.items():
+    _AV_KNOWN_BRANDS.setdefault(_brand,_origin)
+    _AV_MAKER_NAMES.setdefault(_brand,_display)
+    _AV_DISPLAY_BRANDS.setdefault(_brand,_display)
+    _AV_GLOBAL_MODEL_PREFIXES.setdefault(_brand,[]).extend([*_latin,_source_label])
+    for _alias in (_source_label,_display,*_latin):
+        _AV19_BRAND_KEYS.setdefault(_av_v10_token(_alias),_brand)
+        _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_alias),set()).add(_brand)
+
+_AV19_PRE_AUDITED_MAKER_CHOOSE = _av14_choose_brand
+def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
+    prior=_AV19_PRE_AUDITED_MAKER_CHOOSE(source_maker,display_name,raw_model,model_ko)
+    if prior:return prior
+    brand=_AV19_AUDITED_MAKER_PAIRS.get((str(source_maker).casefold(),_av14_key(display_name)))
+    if not brand:return None
+    explicit={_av13_find_explicit_prefix(name) for name in (raw_model,model_ko)}-{None}
+    if explicit and explicit!={brand}:return None
+    return brand
+
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+_av19_compact_patterns.cache_clear()
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r8'
