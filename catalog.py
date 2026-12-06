@@ -5321,6 +5321,38 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ("raw-7eceb604abc58ac8","코마트수"): ("komatsu","JP","고마쓰","Komatsu"),  # 95 source rows in audit
     ("raw-adb4654a8477635e","모토 구트시"): ("motoguzzi","IT","모토구찌","Moto Guzzi"),  # 92 source rows in audit
     ("raw-d3dc20aa0f3d4996","인디언"): ("indian","US","인디언 모터사이클","Indian Motorcycle","Indian"),  # 83 source rows in audit
+    # https://dfwcarandtoymuseum.com/directory-cars/listing/clenet-roadster-1979/
+    ("raw-5911c9f2cef77884","씨엘이엔이티"): ("clenet","US","클레네","Clénet"),  # 127 unresolved observations in completed audit
+    # https://www.itineo.com/en/
+    ("raw-ac5c12999d8eaad9","아이티아이엔이오"): ("itineo","FR","이티네오","Itineo"),  # 116 unresolved observations in completed audit
+    # https://www.sec.gov/Archives/edgar/data/1720250/000121390026048312/R8.htm
+    ("raw-33f9aeab7b5518f1","케이에이엔디아이"): ("kandi","CN","칸디","Kandi"),  # 99 unresolved observations in completed audit
+    # https://www.bomag.com/ww-en/about/about-bomag/history/
+    ("raw-10effe8eee8462bc","보매그"): ("bomag","DE","보막","BOMAG"),  # 71 unresolved observations in completed audit
+    # https://www.cfmoto.com/introduction
+    ("raw-e60d3d79275f09f8","씨에프 모토"): ("cfmoto","CN","CFMOTO","CFMOTO"),  # 69 unresolved observations in completed audit
+    # https://www.cfmoto.com/introduction
+    ("raw-af153799e5e7fb4f","씨에프엠오티오"): ("cfmoto","CN","CFMOTO","CFMOTO"),  # 38 unresolved observations in completed audit
+    # https://www.mvagusta.com/history
+    ("raw-2671051176259524","엠브이 에이지유에스티에이"): ("mvagusta","IT","MV 아구스타","MV Agusta"),  # 68 unresolved observations in completed audit
+    # https://www.rimor.it/%2Ade/en/about/chi-siamo
+    ("raw-07162b0df1dbcf05","아르아이엠오아르 에스. 피. 에이."): ("rimor","IT","리모르","Rimor"),  # 61 unresolved observations in completed audit
+    # https://www.zetor.com/about-company
+    ("raw-0ad92be303dc4353","지이티오아르"): ("zetor","CZ","제토르","Zetor"),  # 36 unresolved observations in completed audit
+    # https://www.audi.com/en/company-history-17227
+    ("raw-cb9a92e9fb5b1417","엔에스유 모토렌베르케"): ("nsu","DE","NSU","NSU Motorenwerke"),  # 43 unresolved observations in completed audit
+    # https://www.ligier.fr/ligier-group/qui-sommes-nous/
+    ("raw-4f07069e110bdc2c","엘아이지아이이아르"): ("ligier","FR","리지에","Ligier"),  # 28 unresolved observations in completed audit
+    # https://www.frankia.com/en/frankia
+    ("raw-4cc8840775bef7a4","에프아르에이엔케이아이에이"): ("frankia","DE","프랑키아","Frankia"),  # 54 unresolved observations in completed audit
+    # https://www.britishmotormuseum.co.uk/online-collections/details-page?row_id=76417800480
+    ("raw-37fa9439e4529893","울슬리 자동차"): ("wolseley","GB","울슬리","Wolseley Motors"),  # 27 unresolved observations in completed audit
+    # https://media.alpinecars.com/alpine-passion-through-the-years-at-retromobile/?lang=eng
+    ("raw-08ae432d561735e7","앨파인 - 러노"): ("alpine","FR","알핀","Alpine-Renault"),  # 93 unresolved observations in completed audit
+    # https://jelcz.com.pl/en/about-us/
+    ("raw-ae20014aceb9ed68","제이이엘씨지"): ("jelcz","PL","옐치","Jelcz"),  # 54 unresolved observations in completed audit
+    # https://www.britishtransportationmuseum.org/automotive-collection-1/1967-daimler-sovereign
+    ("raw-c2d09babae460484","다임러 컴퍼니"): ("daimler","GB","다임러","Daimler Company"),  # 24 unresolved observations in completed audit
     # Exact source fields, audited against maker inventory 47690226289.
     # https://media.cnh.com/ASIA-PACIFIC-English/new-holland-agriculture/nha-history/new-holland-agriculture-history/s/8932d30e-801c-450e-9009-5d6e4a553e54
     ("raw-f88f96e60f4d36ac","누 하런드"): ("newholland","US","뉴홀랜드","New Holland"),  # 382 previously unresolved records
@@ -5785,3 +5817,26 @@ _AV_V9_IDENTITY_VERSION += '-verified-make-fields-r14'
 _AV_V9_IDENTITY_VERSION += '-brand-specific-chassis-r15'
 
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r16'
+
+
+# Correct an entire demonstrably misclassified source maker, not a shared
+# model word. Landini's Alpine tractor line caused the inferred French
+# sports-car manufacturer to be assigned to this Italian tractor key.
+# https://www.landini.it/storia/index.html
+_AV_KNOWN_BRANDS['landini']='IT'
+_AV_MAKER_NAMES['landini']='란디니'
+_AV_DISPLAY_BRANDS['landini']='란디니'
+_AV_GLOBAL_MODEL_PREFIXES.setdefault('landini',[]).extend(['Landini','란디니'])
+for _alias in ('Landini','란디니'):
+    _AV19_BRAND_KEYS.setdefault(_av_v10_token(_alias),'landini')
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_alias),set()).add('landini')
+_AV19_PRE_LANDINI_CHOOSE=_av14_choose_brand
+def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
+    prior=_AV19_PRE_LANDINI_CHOOSE(source_maker,display_name,raw_model,model_ko)
+    if str(source_maker).casefold()=='raw-7992bbe986e98067' and _av14_key(display_name)=='란디니' and prior in ('alpine',None):
+        return 'landini'
+    return prior
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+_av19_compact_patterns.cache_clear()
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r17'
