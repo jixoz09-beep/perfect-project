@@ -227,6 +227,19 @@ class CalendarIntegrity(unittest.TestCase):
                 self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
         for year in range(1957,1980):self.assertTrue(any(r['origin_code']=='ES' for r in apply_timeline([], '',year)))
+    def test_land_cruiser_official_sales_periods(self):
+        for key,a,b in (("toyota-landcruiser-bj",1951,1956,),("toyota-landcruiser-20",1955,1959,),("toyota-landcruiser-40",1960,1986,),("toyota-landcruiser-50",1967,1981,),("toyota-landcruiser-60",1980,1990,),("toyota-landcruiser-80",1989,1998,),("toyota-landcruiser-90",1996,2002,),("toyota-landcruiser-100",1998,2007,),("toyota-landcruiser-120",2002,2009,),("toyota-landcruiser-200",2007,2021,),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']=='JP'})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),'판매 확인')
+            self.assertIn('판매 계보',dated_label(timeline_vehicle(vid)))
+        existing={'vehicle_id':'test-lc90','maker_key':'toyota','origin_code':'JP','av_root':'landcruiser','raw_model':'Land Cruiser Prado 90','model_ko':'랜드크루저 프라도 90'}
+        ids={r['vehicle_id'] for r in apply_timeline([existing],'랜드크루저',1998)}
+        self.assertIn('test-lc90',ids)
+        self.assertNotIn('AVTIMELINE-toyota-landcruiser-90',ids)
+        self.assertIn('AVTIMELINE-toyota-landcruiser-100',ids)
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))

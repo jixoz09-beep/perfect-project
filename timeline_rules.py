@@ -182,7 +182,7 @@ def calendar_basis(record):
     if record.get('scope')=='release':
         return '출시 확인'
     if record.get('verified_timeline'):
-        return {'manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록','production':'생산기간 근거'}.get(record.get('year_kind'),'연도 근거')
+        return {'manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록','production':'생산기간 근거','sale':'판매 확인'}.get(record.get('year_kind'),'연도 근거')
     if record.get('period_extension'):
         return '생산·판매·제작 근거'
     kind=str(record.get('year_kind') or '')
@@ -268,6 +268,16 @@ _PUG='https://www.media.stellantis.com/de-de/peugeot/press/'
 _FORD_SOURCE=_THF+'popular-research-topics/ford-motor-co-chronology-1903-2003'
 _PUG_SOURCE=_PUG+'kleinwagen-von-peugeot-erfolgsgeschichte-der-20-baureihe-mit-millionen-auflage'
 _GAP_RULES=(
+ ("toyota-landcruiser-bj","toyota","토요타","JP","landcruiserbj","랜드크루저 BJ 계열","Toyota BJ / Land Cruiser BJ",1951,1956,"sale","","","family","1951년 8월 출시. 1954년 랜드크루저로 이름을 변경한 동일 계열. 경찰 순찰용 차량으로 채택되었으며 판매 종료는 1956년 1월. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1951년 8월","",),("판매 종료","1956년 1월","",),),),
+ ("toyota-landcruiser-20","toyota","토요타","JP","landcruiser20","랜드크루저 20 시리즈","Land Cruiser 20 Series",1955,1959,"sale","","","family","민간용 디자인으로 변경된 2세대. 해외 수출을 시작한 계열. 개별 차체 기간은 별도 확인. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1955년 11월","",),("판매 종료","1959년 12월","",),),),
+ ("toyota-landcruiser-40","toyota","토요타","JP","landcruiser40","랜드크루저 40 시리즈","Land Cruiser 40 Series",1960,1986,"sale","","","family","1960년 출시된 3세대. 단축·장축 등 개별 차체의 판매기간과 부분변경은 별도 확인. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1960년 8월","",),("판매 종료","1986년 10월","",),),),
+ ("toyota-landcruiser-50","toyota","토요타","JP","landcruiser50","랜드크루저 50 시리즈","Land Cruiser 50 Series",1967,1981,"sale","wagon","왜건","family","넓은 실내와 승차 편의성을 확보한 독립 왜건 계보. 300 시리즈에 이어지는 플래그십 계열의 초기 모델. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1967년 8월","",),("판매 종료","1981년 7월","",),),),
+ ("toyota-landcruiser-60","toyota","토요타","JP","landcruiser60","랜드크루저 60 시리즈","Land Cruiser 60 Series",1980,1990,"sale","wagon","왜건","family","50 시리즈 후속 왜건. 윤거 확대 및 승용 편의장비 개선. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1980년 8월","",),("판매 종료","1990년 1월","",),),),
+ ("toyota-landcruiser-80","toyota","토요타","JP","landcruiser80","랜드크루저 80 시리즈","Land Cruiser 80 Series",1989,1998,"sale","wagon","왜건","family","왜건 계열의 후속 모델로 승차감과 편의장비를 강화. 부분변경별 기간은 별도 확인. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1989년 10월","",),("판매 종료","1998년 1월","",),),),
+ ("toyota-landcruiser-90","toyota","토요타","JP","landcruiser90","랜드크루저 프라도 90 시리즈","Land Cruiser Prado 90 Series",1996,2002,"sale","","","family","프라도 2세대 계열. 앞바퀴 독립 현가를 채택. 3도어·5도어와 개별 부분변경 기간은 별도 확인. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1996년 5월","",),("판매 종료","2002년 10월","",),),),
+ ("toyota-landcruiser-100","toyota","토요타","JP","landcruiser100","랜드크루저 100 시리즈","Land Cruiser 100 Series",1998,2007,"sale","wagon","왜건","family","80 시리즈 후속 왜건 계열. 독립 앞 현가를 도입한 모델 포함. 105 등 개별 차체·형식 기간은 별도 확인. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","1998년 1월","",),("판매 종료","2007년 8월","",),),),
+ ("toyota-landcruiser-120","toyota","토요타","JP","landcruiser120","랜드크루저 프라도 120 시리즈","Land Cruiser Prado 120 Series",2002,2009,"sale","","","family","프라도 3세대 계열. 신규 프레임과 전자제어 기술 적용. 차체 및 개별 부분변경은 별도 확인. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","2002년 10월","",),("판매 종료","2009년 8월","",),),),
+ ("toyota-landcruiser-200","toyota","토요타","JP","landcruiser200","랜드크루저 200 시리즈","Land Cruiser 200 Series",2007,2021,"sale","wagon","왜건","family","100 시리즈 후속 왜건. 프레임과 플랫폼을 재설계. 판매 종료는 제조사의 2021년 발표상 그해 봄. 제조사 2021년 공식 연혁의 판매기간이며 생산기간으로 간주하지 않는다.","https://global.toyota/en/newsroom/toyota/35323595.html",(("판매 시작","2007년 9월","",),("판매 종료","2021년 봄","",),),),
  ("seat-1400-original","seat","세아트","ES","1400","1400 초기형","1400",1953,1954,"production","sedan","4도어 세단","body","1953년 11월 출시된 세아트 최초 양산차. 1954년 봄 초기형 종료. 바르셀로나 소나 프랑카 공장 생산.","https://www.seatcocheshistoricos.es/SEATHistoricos/en/1950/1400.php",(("생산량","2114","대",),("판매가격(1953)","128675","페세타",),("배기량","1395","cc",),("출력","44","HP",),("최대토크","81.4","Nm",),("최고속도","120","km/h",),("전장","4240","mm",),("전폭","1655","mm",),("전고","1575","mm",),("축거","2650","mm",),("중량","1130","kg",),("승차인원","6","명",),),),
  ("seat-1400a","seat","세아트","ES","1400a","1400 A","1400 A",1954,1956,"production","sedan","4도어 세단","body","1954년 봄 초기형을 대체. 그릴과 뒷펜더 디자인을 수정했으며 1956년 말 1400 B 등장. 종료월은 별도 확인.","https://www.seatcocheshistoricos.es/SEATHistoricos/en/1950/1400.php",(),),
  ("seat-1400b","seat","세아트","ES","1400b","1400 B 계열","1400 B",1956,1960,"production","sedan","4도어 세단","body","1956년 말 중앙 안개등을 갖춘 B형 등장. 1958년 B Especial은 엔진 사양으로 통합. 1960년 C형으로 전환.","https://www.seatcocheshistoricos.es/SEATHistoricos/en/1950/1400.php",(("출력(사양별)","44 / 58","HP",),),),
@@ -558,6 +568,12 @@ def _gap_match(card,other):
         return False
     root=norm(card['av_root'])
     aliases={root,norm(card['raw_model']),norm(card['model_ko'])}
+    if card.get('gap_rule','').startswith('toyota-landcruiser-'):
+        suffix=card['gap_rule'].rsplit('-',1)[-1]
+        for prefix in ('landcruiser','랜드크루저','landcruiserprado','랜드크루저프라도','prado','프라도'):
+            aliases.update((norm(prefix+suffix),norm(prefix+suffix+'series'),norm(prefix+suffix+'시리즈'),norm(prefix+'j'+suffix)))
+        if suffix=='50':aliases.update(('landcruiser55','landcruiser55series','랜드크루저55','ランドクルーザー55'))
+        if suffix=='bj':aliases.update(('toyotabj','bj','토요타bj'))
     names={norm(other.get(k)) for k in ('av_root','raw_model','model_ko')}
     names |= {n[len(p):] for n in tuple(names) for p in (norm(card['maker_key']),norm(card['maker_ko'])) if p and n.startswith(p)}
     if not aliases & names:return False
@@ -600,6 +616,7 @@ def dated_label(record):
     if not record.get('gap_rule'):return _PRE_GAP_LABEL(record)
     a,b=record['first_year'],record['last_year']
     kind=record['year_kind']
+    if kind=='sale':return year_ranges_label(y for y in range(a,b+1) if y not in _GAP_EXCLUSIONS.get(record.get('gap_rule'),()))+' 판매 계보'
     if a==b:return f'{a}년 '+{'manufacture':'제작 확인','recorded':'차량 기록','introduction':'출시 기록','production':'생산 확인'}.get(kind,'기록')
     excluded=_GAP_EXCLUSIONS.get(record.get('gap_rule'),())
     if excluded:return year_ranges_label(y for y in range(a,b+1) if y not in excluded)+' 생산 계보'
