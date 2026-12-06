@@ -3723,8 +3723,9 @@ def _search_cards(query='',year=None,countries=None,maker=None,strict_model=Fals
     result=_AV_YEAR_SPAN_SEARCH(query,year,countries,maker,strict_model,unknown_year,page,page_size)
     rows=[]
     for row in result['rows']:
-        label=_av_card_model_name(row['maker_key'],row['av_root'],row['model_ko'])
-        rows.append({**row,'model_ko':label,'maker_ko':maker_display_label(row['maker_key'],row['maker_ko'],row.get('year'))})
+        maker=maker_display_label(row['maker_key'],row['maker_ko'],row.get('year'))
+        label=normalize_catalog_model(row['maker_key'],row['av_root'],_av_card_model_name(row['maker_key'],row['av_root'],row['model_ko']),row.get('raw_model'),maker)
+        rows.append({**row,'model_ko':label,'maker_ko':maker})
     return {**result,'rows':rows}
 
 _cached_search_page = functools.lru_cache(maxsize=96)(_search_cards)
@@ -3969,6 +3970,7 @@ def _sale_cards():
             korean_price = next((item for item in exact if item['url'] in _SALE_PRICE_SOURCES), None)
             if korean_price:
                 label = korean_price['label']
+            label = normalize_catalog_model(brand, root, label, best['label'], maker)
             if brand == 'kgm' and root in ('musso', 'mussosports') and body == 'pickup':
                 all_names.update(('렉스턴 스포츠', '렉스턴 스포츠 칸', '무쏘 스포츠', '무쏘 칸', 'Rexton Sports'))
             identifier = _sale_card_key(scope, brand, root, year, body)
@@ -4484,3 +4486,237 @@ def conditions(query='', year=None, countries=None, maker=None, strict_model=Fal
     where, args = _AV_MAKER_QUERY_CONDITIONS('', year, countries, maker, strict_model, unknown_year)
     where += (' AND ' if where else ' WHERE ') + 'k.brand IN (' + ','.join('?' for _ in brands) + ')'
     return where, [*args, *sorted(brands)]
+
+
+
+# V19: Korean-readable catalogue names and exact marque aliases.
+# Original SQLite observations, vehicle IDs, source URLs and photos are unchanged.
+# Do not merge generations, facelifts, bodies, concepts or unknown manufacturers
+# just because the visible text is similar.
+_AV19_NAMES = {
+    'volkswagen': {
+        'taigun': '타이군', 'virtus': '비르투스', 'vento': '벤토',
+        'teramont': '테라몬트', 'atlas': '아틀라스', 'tavendor': '타벤더',
+        'amarok': '아마록', 'caddy': '캐디', 'transporter': '트랜스포터',
+        'multivan': '멀티밴', 'caravelle': '카라벨', 'california': '캘리포니아',
+        'crafter': '크래프터', 'sagitar': '사지타', 'lavida': '라비다',
+        'santana': '산타나', 'scirocco': '시로코', 'phaeton': '페이톤',
+        'eos': '이오스', 'bora': '보라', 'lupo': '루포', 'fox': '폭스',
+        'up': 'up!', 'idbuzz': 'ID. Buzz', 'ventjet7': 'Ventje T7',
+        'ventjet6': 'Ventje T6', 'ventjeid': 'Ventje ID',
+    },
+    'toyota': {'fortuner': '포튜너', 'innova': '이노바', 'rush': '러시',
+               'voxy': '복시', 'noah': '노아', 'estima': '에스티마',
+               'celica': '셀리카', 'mr2': 'MR2', 'starlet': '스타렛',
+               'tercel': '터셀', 'carina': '카리나', 'corona': '코로나'},
+    'honda': {'integra': '인테그라', 'stream': '스트림', 'shuttle': '셔틀',
+              'vezel': '베젤', 'brio': '브리오', 'mobilio': '모빌리오',
+              'amaze': '어메이즈', 'elevate': '엘리베이트'},
+    'nissan': {'silvia': '실비아', 'sunny': '써니', 'bluebird': '블루버드',
+               'primera': '프리메라', 'pulsar': '펄사', 'micra': '마이크라',
+               'march': '마치', 'serena': '세레나', 'elgrand': '엘그란드',
+               'teana': '티아나', 'tiida': '티이다', 'note': '노트',
+               'kicks': '킥스', 'terrano': '테라노'},
+    'ford': {'escort': '에스코트', 'capri': '카프리', 'sierra': '시에라',
+             'puma': '푸마', 'kuga': '쿠가', 'ecosport': '에코스포츠',
+             'transit': '트랜짓', 'tourneo': '투어네오', 'crownvictoria': '크라운 빅토리아',
+             'thunderbird': '썬더버드', 'falcon': '팔콘'},
+    'chevrolet': {'impala': '임팔라', 'caprice': '카프리스', 'aveo': '아베오',
+                  'sonic': '소닉', 'captiva': '캡티바', 'orlando': '올란도',
+                  'colorado': '콜로라도', 'blazer': '블레이저', 'bolt': '볼트',
+                  'volt': '볼트', 'epica': '에피카', 'lacetti': '라세티'},
+    'renault': {'espace': '에스파스', 'laguna': '라구나', 'talisman': '탈리스만',
+                'fluence': '플루언스', 'latitude': '래티튜드', 'kangoo': '캉구',
+                'master': '마스터', 'trafic': '트래픽', 'austral': '오스트랄',
+                'rafale': '라팔', 'zoe': '조에', 'symbioz': '심비오즈'},
+    'fiat': {'panda': '판다', 'punto': '푼토', 'tipo': '티포', 'uno': '우노',
+             'doblo': '도블로', 'ducato': '두카토'},
+    'skoda': {'octavia': '옥타비아', 'fabia': '파비아', 'superb': '수퍼브',
+              'kodiaq': '코디악', 'karoq': '카록', 'kamiq': '카믹',
+              'scala': '스칼라', 'enyaq': '엔야크'},
+    'seat': {'ibiza': '이비자', 'leon': '레온', 'arona': '아로나',
+             'ateca': '아테카', 'alhambra': '알함브라'},
+    'dacia': {'duster': '더스터', 'sandero': '산데로', 'logan': '로간',
+              'jogger': '조거', 'spring': '스프링'},
+    'suzuki': {'swift': '스위프트', 'jimny': '짐니', 'vitara': '비타라',
+               'ignis': '이그니스', 'alto': '알토', 'wagonr': '왜건 R',
+               'baleno': '발레노', 'celerio': '셀레리오', 'ertiga': '에르티가'},
+    'mitsubishi': {'delica': '델리카', 'mirage': '미라지', 'galant': '갤랑',
+                   'eclipse': '이클립스', 'colt': '콜트', 'xpander': '엑스팬더'},
+    'subaru': {'ascent': '어센트', 'levorg': '레보그', 'baja': '바하'},
+    'mazda': {'rx7': 'RX-7', 'rx8': 'RX-8', 'cx7': 'CX-7', 'cx9': 'CX-9',
+              'cx80': 'CX-80', 'mx30': 'MX-30', 'premacy': '프레마시'},
+    'jeep': {'wagoneer': '왜고니어', 'grandwagoneer': '그랜드 왜고니어',
+             'avenger': '어벤저', 'commander': '커맨더'},
+    'landrover': {'defender': '디펜더', 'discovery': '디스커버리',
+                  'freelander': '프리랜더', 'rangerover': '레인지로버',
+                  'rangeroverevoque': '레인지로버 이보크',
+                  'rangerovervelar': '레인지로버 벨라'},
+    'jaguar': {'ftype': 'F-TYPE', 'etype': 'E-TYPE', 'fpace': 'F-PACE',
+               'epace': 'E-PACE', 'ipace': 'I-PACE', 'xe': 'XE', 'xf': 'XF', 'xj': 'XJ'},
+    'hyundai': {'i10': 'i10', 'i20': 'i20', 'i30': 'i30', 'i40': 'i40',
+                'atos': '아토스', 'getz': '겟츠', 'matrix': '매트릭스',
+                'terracan': '테라칸', 'galloper': '갤로퍼', 'dynasty': '다이너스티',
+                'equus': '에쿠스', 'starex': '스타렉스', 'staria': '스타리아'},
+    'kia': {'pride': '프라이드', 'rio': '리오', 'sephia': '세피아',
+            'shuma': '슈마', 'spectra': '스펙트라', 'lotze': '로체',
+            'opirus': '오피러스', 'clarus': '크레도스', 'borrego': '모하비'},
+}
+# Volt and Bolt are different model families. Keep their original marks
+# rather than create a Korean alias that would collapse them.
+_AV19_NAMES['chevrolet'].update({'bolt': '볼트 EV', 'volt': '볼트(Volt)'})
+_AV19_BRAND_LABELS = {
+    'rover':'로버', 'triumph':'트라이엄프', 'morgan':'모건',
+    'smart':'스마트', 'alpine':'알핀', 'dacia':'다치아', 'isuzu':'이스즈',
+    'daihatsu':'다이하쓰', 'changan':'창안', 'hongqi':'홍치',
+    'vinfast':'빈패스트', 'xiaomi':'샤오미', 'baic':'베이징자동차',
+    'foton':'포톤', 'jac':'JAC', 'dongfeng':'둥펑', 'maxus':'맥서스',
+    'jetour':'제투어', 'deepal':'디팔', 'omoda':'오모다', 'jaecoo':'재쿠',
+    'oldsmobile':'올즈모빌', 'pontiac':'폰티액', 'plymouth':'플리머스',
+    'mercury':'머큐리', 'saturn':'새턴', 'hummer':'허머',
+    'packard':'팩커드', 'studebaker':'스터드베이커', 'hudson':'허드슨',
+    'austin':'오스틴', 'wolseley':'울즐리', 'humber':'험버',
+    'tatra':'타트라', 'lada':'라다', 'moskvich':'모스크비치',
+    'gaz':'GAZ', 'uaz':'UAZ', 'datsun':'닷선', 'scion':'사이언',
+    'scania':'스카니아', 'man':'MAN', 'iveco':'이베코',
+    'daf':'DAF', 'kenworth':'켄워스', 'peterbilt':'피터빌트',
+    'freightliner':'프레이트라이너', 'mack':'맥', 'hino':'히노',
+    'ashokleyland':'아쇼크 레일랜드', 'force':'포스 모터스',
+    'saic':'상하이자동차', 'faw':'제일자동차',
+}
+_AV_DISPLAY_BRANDS.update(_AV19_BRAND_LABELS)
+
+# Only unambiguous, exact alternate spellings of the SAME manufacturer.
+# Corporate groups/sub-brands and chronological renamings remain independent.
+_AV19_BRAND_KEYS = {
+    '폭스바겐':'volkswagen', '폭스바겐자동차':'volkswagen', 'volkswagenag':'volkswagen', 'vw':'volkswagen',
+    '메르세데스벤츠':'mercedesbenz', '벤츠':'mercedesbenz', 'mercedesbenzag':'mercedesbenz',
+    '현대자동차':'hyundai', '현대':'hyundai', 'hyundaimotorcompany':'hyundai',
+    '기아자동차':'kia', '기아':'kia', 'kiacorporation':'kia',
+    '쉐보레':'chevrolet', '쉐vrolet':'chevrolet', '시보레':'chevrolet',
+    '도요타':'toyota', '토요타':'toyota', '토요타자동차':'toyota',
+    '닛산':'nissan', '혼다':'honda', '아우디':'audi', '포르쉐':'porsche',
+    '마쓰다':'mazda', '마즈다':'mazda', '마쯔다':'mazda',
+    '스코다':'skoda', '슈코다':'skoda', '스바루':'subaru',
+    '미쓰비시':'mitsubishi', '미츠비시':'mitsubishi', '스즈키':'suzuki',
+    '랜드로버':'landrover', '재규어':'jaguar', '롤스로이스':'rollsroyce',
+    '르노':'renault', '푸조':'peugeot', '시트로엥':'citroen',
+    '지프':'jeep', '테슬라':'tesla', '볼보':'volvo', '포드':'ford',
+    '피아트':'fiat', '알파로메오':'alfaromeo', '페라리':'ferrari',
+    '람보르기니':'lamborghini', '마세라티':'maserati', '렉서스':'lexus',
+}
+_AV19_BRAND_KEYS.update({
+    _av_v10_token(name): brand for brand, name in _AV19_BRAND_LABELS.items()
+    if name and _av_v10_token(name) not in ('man', 'force')
+})
+_AV19_PREV_BRAND = _av_canonical_brand_year
+
+def _av_canonical_brand_year(maker, raw, ko, year):
+    key = _av_v10_token(maker)
+    return _AV19_PREV_BRAND(_AV19_BRAND_KEYS.get(key, maker), raw, ko, year)
+
+# Register bilingual names only if the existing catalogue has no conflicting
+# family mapping. Keep already-established family roots and historical aliases.
+_AV19_LABELS = {}
+for _brand, _models in _AV19_NAMES.items():
+    for _root, _label in _models.items():
+        _canonical = _AV_V10_ALIASES.get((_brand, _av_v10_token(_root)), _root)
+        _translated = _av_v10_token(_label)
+        _collision = _AV_V10_ALIASES.get((_brand, _translated))
+        if _collision not in (None, _canonical):
+            continue
+        _AV19_LABELS[(_brand, _canonical)] = _label
+        _AV_V10_ALIASES.setdefault((_brand, _av_v10_token(_root)), _canonical)
+        # "Volt" and "Bolt" must never share a bare Korean alias.
+        if (_brand, _root) not in {('chevrolet','bolt'), ('chevrolet','volt')}:
+            _AV_V10_ALIASES.setdefault((_brand, _translated), _canonical)
+        _AV_V10_LABELS.setdefault((_brand, _canonical), _label)
+
+_AV19_OLD_STRIP = _av_global_strip_maker
+
+def _av19_prefixes(brand, display=''):
+    values = {
+        brand, display, _AV_MAKER_NAMES.get(brand, ''),
+        _AV_DISPLAY_BRANDS.get(brand, ''),
+        *_AV_GLOBAL_MODEL_PREFIXES.get(brand, ()),
+        *_AV_KOREAN_MAKER_ALIASES.get(brand, ()),
+        *_AV_V11_BRAND_WORDS.get(brand, ()),
+    }
+    values.update(key for key, target in _AV19_BRAND_KEYS.items() if target == brand)
+    return sorted((str(v).strip() for v in values if v and len(str(v).strip()) >= 2),
+                  key=lambda v: (-len(v), v.casefold()))
+
+def _av19_strip(text, brand, display=''):
+    value = str(text or '').strip()
+    if brand in ('', 'unidentified') or not value:
+        return value
+    # Repeated leading marque names only. No substring removal and no suffix
+    # stripping, which would corrupt genuine historical/model names.
+    for _ in range(8):
+        before = value
+        for prefix in _av19_prefixes(brand, display):
+            # Permit differing spacing and hyphenation in the marque itself.
+            parts = re.split(r'[\s\-]+', prefix)
+            pattern = r'(?i)^' + r'[\s\-]*'.join(re.escape(p) for p in parts)
+            match = re.match(pattern + r'[\s:·/|_\-–—]+', value)
+            if match and value[match.end():].strip():
+                value = value[match.end():].strip()
+                break
+        if value == before:
+            break
+    return value
+
+def _av_global_strip_maker(text, brand):
+    return _av19_strip(_AV19_OLD_STRIP(text, brand), brand)
+
+_AV19_PREV_MAKER_DISPLAY = maker_display_label
+
+def maker_display_label(brand, fallback, year=None):
+    canonical = _AV19_BRAND_KEYS.get(_av_v10_token(brand), brand)
+    label = _AV19_PREV_MAKER_DISPLAY(canonical, fallback, year)
+    # Remove doubled maker labels without changing the maker ID.
+    if canonical not in ('', 'unidentified'):
+        shortened = _av19_strip(label, canonical)
+        if shortened != label and _av_v10_token(shortened) in _maker_display_search_terms(canonical):
+            label = shortened
+    return label
+
+_AV19_PREV_CARD_LABEL = _av_card_model_name
+
+def normalize_catalog_model(brand, root, label, raw='', maker=''):
+    brand = _AV19_BRAND_KEYS.get(_av_v10_token(brand), brand)
+    clean = _av19_strip(label, brand, maker)
+    original = _av19_strip(raw, brand, maker)
+    key = _AV_V10_ALIASES.get((brand, _av_v10_token(root)), root)
+    # Full-name matching only when no trustworthy root was provided.
+    if not key:
+        key = _AV_V10_ALIASES.get((brand, _av_v10_token(original or clean)), '')
+    preferred = _AV19_LABELS.get((brand, key))
+    # Do not discard an explicit non-trim variant name or a concept designation.
+    # Existing card identities carry body/generation/facelift separately.
+    if preferred and not _AV_GUARDED_NAME.search(clean or original):
+        return preferred
+    return clean or original or str(label or raw or root or '모델명 미확인')
+
+def _av_card_model_name(brand, root, label):
+    name = _AV19_PREV_CARD_LABEL(brand, root, label)
+    return normalize_catalog_model(brand, root, name)
+
+_AV19_PREV_VEHICLE = vehicle
+
+def vehicle(vehicle_id):
+    row = _AV19_PREV_VEHICLE(vehicle_id)
+    if not row:
+        return row
+    maker = maker_display_label(row['maker_key'], row.get('maker_ko'), row.get('year'))
+    model = normalize_catalog_model(row['maker_key'], row.get('av_root'), row.get('model_ko'),
+                                    row.get('raw_model'), maker)
+    return {**row, 'maker_ko': maker, 'model_ko': model}
+
+# Refresh exact bilingual search keys and the stable identity index.
+for _brand in _AV_DISPLAY_BRANDS:
+    for _term in _maker_display_search_terms(_brand):
+        _AV_PRESENTATION_BRAND_QUERY.setdefault(_term, set()).add(_brand)
+for _term, _brand in _AV19_BRAND_KEYS.items():
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_term), set()).add(_brand)
+_AV_V9_IDENTITY_VERSION = 'v19-exact-korean-names-and-marque-prefixes-20261207'
