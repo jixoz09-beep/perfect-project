@@ -270,17 +270,27 @@ def run(c, ic, output=Path("catalog-name-audit")):
             source_country_year={(str(country),int(year)):int(n) for country,year,n in db.execute(
                 "SELECT origin,year,COUNT(DISTINCT group_id) FROM av_idx.vehicle_keys "
                 "WHERE year IS NOT NULL AND origin IS NOT NULL GROUP BY origin,year")}
-        countries=sorted(({country for counter in annual_country.values() for country in counter} |
+        # Include even map countries with no source rows at all. The map
+        # list contains territories and historical codes, not only modern states.
+        mapped_countries=set(c.country_names())
+        historical_countries=set(rc.COUNTRIES.values())
+        countries=sorted((mapped_countries | historical_countries |
+                          {country for counter in annual_country.values() for country in counter} |
                           {country for country,_ in source_country_year}) - {"UNKNOWN",""})
+        counts['country_codes_audited']=len(countries)
+        counts['map_country_codes']=len(mapped_countries)
 
         with (output/'country_year_coverage.tsv').open('w',encoding='utf-8',newline='') as file:
             out=csv.writer(file,delimiter='\t')
             out.writerow(('country','year','visible_cards','source_year_groups','status'))
             for country in countries:
                 active=[y for y in sorted(years) if annual_country[y][country]]
+                raw_years={y for y in years if source_country_year.get((country,y),0)}
+                if not active:counts['country_codes_without_verified_records']+=1
+                if not active and not raw_years:counts['country_codes_without_any_records']+=1
                 for y in sorted(years):
                     n=annual_country[y][country]
-                    status='recorded' if n else 'no_verified_record'
+                    status='recorded' if n else ('no_country_source_records' if not active and not raw_years else 'no_verified_record')
                     # Former-state codes after dissolution are a classification review,
                     # not a missing-car candidate. Preserve all original records.
                     obsolete=(country=='DD' and y>1990) or (country=='SU' and y>1991)
