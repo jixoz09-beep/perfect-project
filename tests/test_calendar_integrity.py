@@ -326,6 +326,19 @@ class CalendarIntegrity(unittest.TestCase):
                 self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록','sale':'판매 확인'}[basis])
             self.assertTrue(timeline_details(vid)['sources'])
+    def test_museum_expansion_and_attributed_photos(self):
+        for key,a,b,country,basis in (("spyker-60hp-1903",1903,1903,"NL","manufacture",),("spyker-1522-landaulette-1907",1907,1907,"NL","manufacture",),("bikkers-steam-car-1907",1907,1907,"NL","manufacture",),("bambino-200-1955",1955,1955,"NL","manufacture",),("bambino-sport-intro",1957,1957,"NL","introduction",),("daf-600-proto13-1957",1957,1957,"NL","manufacture",),("rapid-swiss-volkswagen-1946",1946,1946,"CH","manufacture",),("dedion-steam-quadricycle-1887",1887,1887,"FR","manufacture",),("buffum-stanhope-1895",1895,1895,"US","manufacture",),("armstrong-hybrid-1896",1896,1896,"US","manufacture",),("lacroix-delaville-lanef-1898",1898,1898,"FR","manufacture",),("temperino-810hp-family",1918,1924,"IT","production",),("fiat-1620hp-family",1903,1906,"IT","production",),("ansaldo-tipo4-sale",1920,1921,"IT","sale",),("ansaldo-4cs-intro",1922,1922,"IT","introduction",),("ansaldo-6an-intro",1923,1923,"IT","introduction",),("ansaldo-6bn-intro",1927,1927,"IT","introduction",),("ansaldo-18-intro",1929,1929,"IT","introduction",),("ansaldo-22-intro",1929,1929,"IT","introduction",),("ansaldo-tipo10-family",1926,1929,"IT","sale",),("isotta-8-intro",1920,1920,"IT","introduction",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertTrue(timeline_details(vid)['sources'])
+        for key,year,author in (("spyker-60hp-1903",1903,"Laika-vintage",),("bikkers-steam-car-1907",1907,"Alf van Beem",),("bambino-200-1955",1955,"Alf van Beem",),("armstrong-hybrid-1896",1896,"Hajotthu",),("tatra-87-family",1947,"Sicnag",),("trabant-601-sedan",1964,"Charlie",),):
+            vid='AVTIMELINE-'+key
+            photo=photo_for({'vehicle_id':vid,'year':year})
+            self.assertTrue(photo['url'].startswith('https://upload.wikimedia.org/'))
+            self.assertIn(author,photo['caption_ko'])
+            self.assertTrue(photo['license_url'].startswith('https://creativecommons.org/'))
+            self.assertIsNone(photo_for({'vehicle_id':vid,'year':year-1}))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
