@@ -4918,6 +4918,17 @@ def _prebuilt_pair():
     if requested and requested!=_PREBUILT_SAFE_RELEASE['tag']:
         try:candidates.append((_read_release_manifest(requested),False))
         except (OSError,ValueError,KeyError,TypeError) as exc:errors.append(str(exc))
+    # Newer verified pair, built and published in run 47694505241.
+    newer={
+        'tag':'catalog-db-e14d1d78da1eba7e80f69070',
+        'records':521730,
+        'files':{
+            'catalog':{'bytes':158580736,'sha256':'59033b488e6769dd0a38f84af34b6664bb56893e86e9e46225110430ab5b4938'},
+            'index':{'bytes':143790080,'sha256':'1d8f1d46446537155e004bf1d7c34d03dbfb39b8f196abbd53d8a3c0123f18fd'},
+        },
+    }
+    if not any(info.get('tag')==newer['tag'] for info,_ in candidates):
+        candidates.append((newer,requested!=newer['tag']))
     candidates.append((_PREBUILT_SAFE_RELEASE,requested!=_PREBUILT_SAFE_RELEASE['tag']))
     for info,fallback in candidates:
         try:
@@ -5488,6 +5499,30 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ("raw-420ad8d435be0660","그리컨하우스"): ("scuderiacameronglickenhaus","US","스쿠데리아 캐머런 글리켄하우스","Glickenhaus"),  # 40 unresolved rows in audit 47693303305
     # https://www.registrostoricobianchi.it/la-bianchi/le-auto/
     ("raw-20deb183fe07521b","비앙키"): ("bianchi","IT","비앙키","Bianchi"),  # 39 unresolved rows in audit 47693303305
+    # https://www.polaris.com/en-us/history-timeline/
+    ("raw-ab2132d8593afc8e","포레러스"): ("polaris","US","폴라리스","Polaris"),  # 131 unresolved observations in audit 47694505307
+    # https://www.thwaitesdumpers.co.uk/company/company-history/
+    ("raw-ef6297dcff926fbc","티에이치더블유에이아이티이에스"): ("thwaites","GB","스웨이츠","Thwaites"),  # 66 unresolved observations in audit 47694505307
+    # https://www.santanacars.com/en-gb/information/about-santana
+    ("raw-84d12a2528c280d5","샌태너"): ("santana","ES","산타나 모터","Santana Motor"),  # 52 unresolved observations in audit 47694505307
+    # https://swm-motorcycles.it/company/
+    ("raw-4932a17053a94c22","에스더블유엠"): ("swm","IT","SWM","SWM Motorcycles"),  # 40 unresolved observations in audit 47694505307
+    # https://www.deutsches-patentamt.de/english/our_office/about_us/history/30yearsofgermanunity/eastbrands/multicar/index.html
+    ("raw-481e458f0e421504","엠유엘티아이씨에이아르"): ("multicar","DE","멀티카","Multicar"),  # 34 unresolved observations in audit 47694505307
+    # https://static.nhtsa.gov/nhtsa/downloads/MfrMail/ORG9563.pdf
+    ("raw-b7c61c80ab26349d","싱크"): ("think","NO","씽크","TH!NK"),  # 29 unresolved observations in audit 47694505307
+    # https://www.hako.com/unternehmen/ueber-uns/erfolgsgeschichte
+    ("raw-f1e041bcfa0dd184","에이치에이케이오"): ("hako","DE","하코","Hako"),  # 27 unresolved observations in audit 47694505307
+    # https://en.deutz.com.cn/company/our-history/milestones
+    ("raw-7e536b27cfb84382","엠에이지아이아르유에스 - 도이트스"): ("magirusdeutz","DE","마기루스 도이츠","Magirus-Deutz"),  # 27 unresolved observations in audit 47694505307
+    # https://vpic.nhtsa.dot.gov/mid/manufacturer/details/10789
+    ("raw-33cb038b47b21312","베크터 에이이아르오엠오티아이브이이"): ("vector","US","벡터","Vector Aeromotive"),  # 37 unresolved observations in audit 47694505307
+    # https://www.sec.gov/Archives/edgar/data/846718/000095014408002848/g12561ke10ksb.htm
+    ("raw-3fcea32fdb22252f","씨오엔에스유엘아이이아르"): ("consulier","US","콘슐리어","Consulier"),  # 34 unresolved observations in audit 47694505307
+    # https://www.allcarindex.com/brand/united-states/mosler-consulier
+    ("raw-7a4fcab4883d1489","씨오엔에스유엘아이이아르 지티피"): ("consulier","US","콘슐리어","Consulier GTP"),  # 36 unresolved observations in audit 47694505307
+    # https://blog.le-parnass.com/catalogue_pdf/BuiltbyBinz.pdf
+    ("raw-50bb17aaaab77f90","빈즈"): ("binz","DE","빈츠","BINZ"),  # 60 unresolved observations in audit 47694505307
     # Exact source fields, audited against maker inventory 47690226289.
     # https://media.cnh.com/ASIA-PACIFIC-English/new-holland-agriculture/nha-history/new-holland-agriculture-history/s/8932d30e-801c-450e-9009-5d6e4a553e54
     ("raw-f88f96e60f4d36ac","누 하런드"): ("newholland","US","뉴홀랜드","New Holland"),  # 382 previously unresolved records
@@ -6065,3 +6100,5 @@ _av19_compact_patterns.cache_clear()
 _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r21'
 
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
+
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r23'
