@@ -345,8 +345,12 @@ def apply_timeline(rows,query,year,strict=False):
     for rule in _GAP_RULES:
         card=_gap_card(rule)
         if not card['first_year']<=year<=card['last_year'] or year in _GAP_EXCLUSIONS.get(rule[0],()):continue
-        hay=norm(' '.join((card['maker_key'],card['maker_ko'],card['raw_model'],card['model_ko'])))
-        if norm(query) and norm(query) not in hay:continue
+        terms=(card['maker_key'],card['maker_ko'],card['raw_model'],card['model_ko'])
+        brands=terms[:2];models=terms[2:]
+        searchable={norm(x) for x in terms}
+        searchable.update(norm(brand+' '+model) for brand in brands for model in models)
+        q=norm(query)
+        if q and not any(q in name for name in searchable):continue
         if any(_gap_match(card,r) for r in result):continue
         card['year']=year
         result.append(card)
