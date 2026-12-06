@@ -7,11 +7,12 @@ st.set_page_config(page_title="AUTOVERSE · 자동차 탐색·제작·주행", p
 
 ROOT = Path(__file__).resolve().parent
 MEDIA = "https://raw.githubusercontent.com/jixoz09-beep/perfect-project/168d26a628934133ee7976895bd0b4efd0c046c9/"
-BOOT_REV = "lazy-home-v1"
+BOOT_REV = "lazy-home-v2-autoplay"
 if st.session_state.get("_av_boot_revision") != BOOT_REV:
     st.session_state["_av_boot_revision"] = BOOT_REV
     st.session_state["_av_page"] = "home"
-    st.session_state["_av_intro_requested"] = False
+    # Play once when this browser session first opens the lightweight home.
+    st.session_state["_av_intro_requested"] = True
 
 def enter(page):
     st.session_state["_av_page"] = page
