@@ -290,6 +290,10 @@ def show():
      st.stop()
 
     try:
+     if hasattr(catalog,'prebuilt_status'):
+      db_status=catalog.prebuilt_status()
+      if db_status.get('fallback'):
+       st.info('최신 검색 자료를 준비하는 동안 이전에 검증한 검색 DB를 사용합니다. 자동차 탐색은 계속 이용할 수 있습니다.')
      catalog=integrate(catalog,ROOT)
      m=(catalog._base_manifest() if st.session_state.year_scope in ('판매 확인 연도','판매 확인 전체 연도','제조사 출시 기록') else catalog.manifest());years=sorted({int(y) for y in m['year_counts'] if y!='unknown'} | catalog.sales_years())
      if st.session_state.selected_vehicle:
