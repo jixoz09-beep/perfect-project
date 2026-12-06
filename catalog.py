@@ -5230,3 +5230,19 @@ for (_brand,_alias),_root in _AV_V10_ALIASES.items():
     for _term in _maker_display_search_terms(_brand):
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
 _AV_V9_IDENTITY_VERSION += '-spec-heads-and-explicit-maker-r7'
+
+
+# V19.7a: explicit official Latin marque spellings for the recovery paths.
+# The Korean label alone does not strip the multiword English prefix.
+_AV_GLOBAL_MODEL_PREFIXES.setdefault('gordonmurrayautomotive',[]).extend(['Gordon Murray Automotive'])
+_AV_GLOBAL_MODEL_PREFIXES.setdefault('bufori',[]).extend(['Bufori Motor Car Company','Bufori'])
+_AV_GLOBAL_MODEL_PREFIXES.setdefault('delahaye',[]).extend(['Delahaye'])
+_AV19_GMA_LABELS={'t33':'T.33','t33spider':'T.33 Spider','t50':'T.50','t50s':'T.50s','t50snikilauda':'T.50s Niki Lauda'}
+for _root,_label in _AV19_GMA_LABELS.items():
+    _AV_V10_LABELS.setdefault(('gordonmurrayautomotive',_root),_label)
+    _AV_V10_ALIASES.setdefault(('gordonmurrayautomotive',_root),_root)
+    _AV_V10_ALIASES.setdefault(('gordonmurrayautomotive',_av_v10_token(_label)),_root)
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+_av19_compact_patterns.cache_clear()
+_AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
