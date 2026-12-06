@@ -346,6 +346,15 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록'}[basis])
             self.assertTrue(timeline_details(vid)['sources'])
+    def test_dutch_and_italian_historic_records(self):
+        for key,a,b,country,basis in (("eysink-first-1899",1899,1899,"NL","manufacture",),("eysink-cyclecar-1913",1913,1913,"NL","recorded",),("econoom-lightcar",1913,1914,"NL","production",),("simplex-tonneau-1902",1902,1902,"NL","recorded",),("simplex-voiturette-1906",1906,1906,"NL","introduction",),("simplex-doublephaeton-1907",1907,1908,"NL","recorded",),("simplex-delivery-1907",1907,1908,"NL","recorded",),("simplex-limousine-1908",1908,1908,"NL","recorded",),("simplex-smallcar-1913",1913,1916,"NL","production",),("simplex-vanrossum-1914",1914,1914,"NL","manufacture",),("simplex-schildpad-1919",1919,1919,"NL","manufacture",),("gatso-kwik-1939",1939,1939,"NL","manufacture",),("gatso-1500-barchetta-1949",1949,1949,"NL","manufacture",),("lancia-theta-family",1913,1918,"IT","production",),("lancia-trikappa-family",1922,1925,"IT","production",),("lancia-astura-family",1931,1939,"IT","production",),("fiat-35hp-first",1899,1900,"IT","production",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록'}[basis])
+            self.assertTrue(timeline_details(vid)['sources'])
+        self.assertIn('차량 기록',dated_label(timeline_vehicle('AVTIMELINE-simplex-doublephaeton-1907')))
+        self.assertNotIn('생산',dated_label(timeline_vehicle('AVTIMELINE-simplex-doublephaeton-1907')))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
