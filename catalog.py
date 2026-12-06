@@ -5113,3 +5113,120 @@ def normalize_catalog_model(brand,root,label,raw='',maker=''):
 for (_brand,_raw),(_root,_body,_label) in _AV19_FORMAT_EXACT.items():
     _AV_V10_ALIASES.setdefault((_brand,_raw),_root)
 _AV_V9_IDENTITY_VERSION += '-verified-format-splits-r6'
+
+
+# V19.7: recover explicit model names lost to drivetrain text and keep
+# genuine camper layout codes. No generation or body is inferred from year.
+_AV19_SOURCE_SPEC_RE = re.compile(r'(?i)(?:\b\d[.,]\d\s*(?:l\b|d\b|i\b)|\b\d+\s*(?:hp|ps|kw|kwh|at|mt|cvt)\b|\b(?:v[468]|awd|fwd|rwd)\b)')
+_AV19_ENGINE_ONLY_RE = re.compile(r'(?i)^(?:\d[.,]\d\s*(?:[ldi])?\s*|v[468]\s*|(?:cyclone|ecoboost|dci|tdi|gdi|ti-vct|turbo|hybrid|diesel|petrol|4matic|awd|fwd|rwd)\s*|\d+\s*(?:at|mt|dct|cvt|hp|ps|kw)\s*|[+/·.-]\s*)+$')
+_AV19_SPEC_MODELS = {
+    'infiniti': ('G20','G25','G35','G37','EX','EX35','EX37','FX','FX35','FX45','FX50','J30','JX35','I30','I35','M30','M35','M37','M45','M56','Q45','Q50','Q60','Q70','QX4','QX30','QX50','QX55','QX56','QX60','QX70','QX80'),
+    'lincoln': ('MKX','MKZ','MKS','MKT','MKC','Continental','Navigator','Aviator','Corsair','Nautilus','Town Car'),
+    'citroen': ('2CV',),
+    'tata': ('Nano','Safari','Sumo','Aria','Indica','Indigo','Tiago','Tigor','Nexon','Harrier','Punch','Altroz','Hexa'),
+}
+_AV19_SPEC_LABELS = {
+    ('lincoln','continental'):'콘티넨탈',('lincoln','navigator'):'네비게이터',
+    ('lincoln','aviator'):'에비에이터',('lincoln','corsair'):'코세어',
+    ('lincoln','nautilus'):'노틸러스',('lincoln','towncar'):'타운카',
+    ('tata','nano'):'나노',('tata','safari'):'사파리',('tata','sumo'):'수모',
+    ('tata','aria'):'아리아',('tata','indica'):'인디카',('tata','indigo'):'인디고',
+    ('tata','tiago'):'티아고',('tata','tigor'):'티고르',('tata','nexon'):'넥슨',
+    ('tata','harrier'):'해리어',('tata','punch'):'펀치',('tata','altroz'):'알트로즈',
+}
+_AV19_SPEC_FAMILIES={}
+for _brand,_names in _AV19_SPEC_MODELS.items():
+    for _name in _names:
+        _root=_av_v10_token(_name)
+        _label=_AV19_SPEC_LABELS.get((_brand,_root),_name)
+        _AV19_SPEC_FAMILIES[(_brand,_root)]=_label
+        _AV_V10_LABELS.setdefault((_brand,_root),_label)
+        _AV_V10_ALIASES.setdefault((_brand,_root),_root)
+        _AV_V10_ALIASES.setdefault((_brand,_av_v10_token(_label)),_root)
+
+def _av19_spec_head(brand,raw):
+    if '·' not in str(raw or ''):
+        return ''
+    head,tail=str(raw).split('·',1)
+    if not _AV19_SOURCE_SPEC_RE.search(tail):
+        return ''
+    head=_av19_strip(head,brand).strip()
+    if brand=='tata':
+        head=re.sub(r'(?i)^motors\s+','',head)
+    return head
+
+_AV19_CAMPER_BRANDS={'dethleffs','chausson','challenger','adria','knaus','hymer','buerstner','burstner','rapido','mclouis','lmc','niesmannbischoff','weinsberg','carthago','pilote','rimor','sunlight','carado','benimar','rollerteam','hobby','tabbert'}
+def _av19_layout_name(brand,raw):
+    if brand not in _AV19_CAMPER_BRANDS:return ''
+    name=_av19_strip(raw,brand).strip()
+    if not re.fullmatch(r'(?i)[a-z][a-z0-9 +./-]{0,35}\d[a-z0-9 +./-]{0,15}|\d{2,4}(?:\s+[a-z]{1,4})?',name):
+        return ''
+    if _AV19_SOURCE_SPEC_RE.search(name):return ''
+    return name
+
+_AV19_PRE_SPEC_ID=_av_name_identity
+@functools.lru_cache(maxsize=16384)
+def _av_name_identity(brand,raw,ko,year):
+    root,body=_AV19_PRE_SPEC_ID(brand,raw,ko,year)
+    head=_av19_spec_head(brand,raw)
+    if head:
+        key=_av_v10_token(head)
+        if (brand,key) in _AV19_SPEC_FAMILIES:
+            return _AV_V10_ALIASES.get((brand,key),key),body
+    return root,body
+
+_AV19_PRE_SPEC_LABEL=normalize_catalog_model
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    result=_AV19_PRE_SPEC_LABEL(brand,root,label,raw,maker)
+    head=_av19_spec_head(brand,raw)
+    if head:
+        key=_av_v10_token(head)
+        exact=_AV19_SPEC_FAMILIES.get((brand,key))
+        if exact:return exact
+        # Only replace a damaged label, not an existing canonical Korean name.
+        if ('·' in result or _AV19_ENGINE_ONLY_RE.fullmatch(result.strip()) or
+            not re.search(r'[a-zA-Z0-9가-힣]',result)):
+            return head
+    layout=_av19_layout_name(brand,raw)
+    if layout and (_av_v10_token(result)==_av_v10_token(brand) or
+                   _av_v10_token(layout).startswith(_av_v10_token(result))):
+        if _av_v10_token(layout)!=_av_v10_token(result):
+            return layout
+    # A missing source model is not a genuine nameplate. Preserve its ID.
+    raw_clean=_av19_strip(raw,brand,maker)
+    if raw and (not re.search(r'[a-zA-Z0-9가-힣]',raw_clean) or
+                _av_v10_token(raw_clean)==_av_v10_token(brand)):
+        if _av_v10_token(result) in ('',_av_v10_token(brand),_av_v10_token(maker)):
+            return '모델명 미확인'
+    return result
+
+# Recover only records bearing an explicit verified manufacturer prefix.
+# Do not apply an entire unknown-maker cluster or infer from a generic model.
+# https://www.gordonmurray.com/automotive/t33
+# https://www.gordonmurray.com/press/gma-makes-saudi-arabian-debut
+# https://bufori.com/history/
+# https://www.automotive-heritage.com/brand/179
+_AV19_EXPLICIT_RECOVERY = {
+    'gordonmurrayautomotive': ('GB','고든 머레이 오토모티브',r'(?i)^Gordon\s+Murray\s+Automotive\s+(?:T[.\s-]?(?:33|50)(?:s)?)(?:\s|·|$)'),
+    'bufori': ('MY','부포리',r'(?i)^Bufori\s+(?:CS8|La\s+Joya|Geneva)(?:\s|·|$)'),
+    'delahaye': ('FR','들라에',r'(?i)^Delahaye\s+(?:Type\s+)?\d{2,3}(?:\s|·|$)'),
+}
+_AV19_EXPLICIT_PATTERNS=tuple((brand,re.compile(data[2])) for brand,data in _AV19_EXPLICIT_RECOVERY.items())
+for _brand,(_origin,_display,_pattern) in _AV19_EXPLICIT_RECOVERY.items():
+    _AV_KNOWN_BRANDS.setdefault(_brand,_origin)
+    _AV_MAKER_NAMES.setdefault(_brand,_display)
+    _AV_DISPLAY_BRANDS.setdefault(_brand,_display)
+    _AV19_BRAND_KEYS.setdefault(_av_v10_token(_display),_brand)
+    for _term in _maker_display_search_terms(_brand):
+        _AV_PRESENTATION_BRAND_QUERY.setdefault(_term,set()).add(_brand)
+_AV19_PRE_EXPLICIT_CHOOSE=_av14_choose_brand
+def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
+    prior=_AV19_PRE_EXPLICIT_CHOOSE(source_maker,display_name,raw_model,model_ko)
+    if prior:return prior
+    matches=[brand for brand,pattern in _AV19_EXPLICIT_PATTERNS if pattern.search(str(raw_model or '').strip())]
+    return matches[0] if len(matches)==1 else None
+
+for (_brand,_alias),_root in _AV_V10_ALIASES.items():
+    for _term in _maker_display_search_terms(_brand):
+        _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
+_AV_V9_IDENTITY_VERSION += '-spec-heads-and-explicit-maker-r7'
