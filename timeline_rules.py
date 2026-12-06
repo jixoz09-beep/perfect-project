@@ -22,7 +22,8 @@ def production_intervals(row):
     location=str(row.get('기간 근거 위치') or '')
     source=str(row.get('출처 URL') or '')
     if not(a and b and 1769<=a<=b<=2100 and source.startswith('https://')):return []
-    if any(x in status+' '+location for x in ('미대조','재대조 전','보조 기록','검토용')):return []
+    if any(x in status+' '+location for x in ('미대조','재대조 전','보조 기록','검토용','직접 관련 여부 별도 확인','부분 대조')):return []
+    if '대조' not in status:return []
     return [(a,b)]
 
 def sale_intervals(row):
@@ -30,7 +31,7 @@ def sale_intervals(row):
     status=str(row.get('판매기간 검증 상태') or '')
     if not(a and b and 1769<=a<=b<=2100):return []
     if not str(row.get('출처 URL') or '').startswith('https://'):return []
-    if any(x in status for x in ('미확인','미확정','미검증','추가 대조','비시판')):return []
+    if any(x in status for x in ('미확인','미확정','미검증','추가 대조','비시판','등재 범위','목록 대조')):return []
     if not any(x in status for x in ('확인','검증','대조')):return []
     return [(a,b)]
 
@@ -55,7 +56,7 @@ def explicit_source_interval(label,kind):
     # Require a named period, not "observed 1900–1905" or two model years.
     if kind not in ('production','manufacture','sale','sales'):return None
     text=str(label or '').strip()
-    m=re.fullmatch(r'(?:생산\s*기간|판매\s*기간|production\s*period|sales\s*period)\s*[:：]?\s*(\d{4})\s*[~–—-]\s*(\d{4})\s*년?',text,re.I)
+    m=re.fullmatch(r'(?:생산\s*기간|판매\s*기간|production\s*period|sales\s*period)\s*[:：]?\s*(\d{4})\s*년?\s*[~–—-]\s*(\d{4})\s*년?',text,re.I)
     if not m:return None
     a,b=map(int,m.groups())
     return (a,b) if 1769<=a<=b<=2100 else None
@@ -223,3 +224,32 @@ def historic_calendar_years(rows):
         if basis in ('제작','제작연도','제작 연도','박물관 소장차 제작연도','박물관 소장 차량 제작연도') or '생산 시작' in basis or '최초 생산연도' in basis:
             years.add(y)
     return tuple(sorted(years))
+
+
+def year_ranges_label(years):
+    """Render only actual included years, retaining gaps between documented runs."""
+    years=sorted(set(years))
+    if not years:return '연도 미확인'
+    blocks=[]
+    start=last=years[0]
+    for y in years[1:]:
+        if y==last+1:
+            last=y
+        else:
+            blocks.append(str(start) if start==last else f'{start}~{last}')
+            start=last=y
+    blocks.append(str(start) if start==last else f'{start}~{last}')
+    return ', '.join(blocks)+'년'
+
+
+def verified_research_photos(rows):
+    """Only independently verified reusable media, keyed by exact research ID."""
+    result=[]
+    for row in rows:
+        if row.get('조사 ID')!='CLASSIC-00647':continue
+        if norm(row.get('차량명 (원문)'))!='herbertthomsonpioneersteamcar':continue
+        if row.get('제작·확인연도')!='1898':continue
+        url='https://collections.museumsvictoria.com.au/items/404812/media/276307/medium'
+        if row.get('사진 직접 URL')!=url:continue
+        result.append({'url':url,'caption_ko':'허버트 톰슨 증기차(1898년경 완성, 복원 소장차) · Museums Victoria · CC BY 4.0 · 원본 변경 없음','source_page':'https://collections.museumsvictoria.com.au/items/404812','license_url':'https://creativecommons.org/licenses/by/4.0/'})
+    return result

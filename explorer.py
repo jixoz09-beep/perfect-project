@@ -205,7 +205,7 @@ def show():
      photo_tab,history_tab,spec_tab=st.tabs(['사진','역사','제원'])
      with photo_tab:
       photos=detail.get('photos',[])
-      locations=[(catalog.photo_location(p),p.get('caption_ko','')) for p in photos if isinstance(p,dict)]
+      locations=[(catalog.photo_location(p),p) for p in photos if isinstance(p,dict)]
       locations=[p for p in locations if p[0]]
       verified_photo=photo_for(record)
       chosen_photo=None if record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
@@ -215,7 +215,10 @@ def show():
       elif chosen_photo:st.image(chosen_photo,width='stretch')
       else:
        if not locations:st.markdown('<div class="detail-pending">자동차 사진을 준비하고 있습니다.</div>',unsafe_allow_html=True)
-       for location,caption in locations:st.image(location,caption=caption or None,width='stretch')
+       for location,photo in locations:
+        st.image(location,caption=photo.get('caption_ko') or None,width='stretch')
+        if photo.get('source_page'):st.link_button('사진 원본',photo['source_page'])
+        if photo.get('license_url'):st.link_button('사진 이용 허가',photo['license_url'])
       if not verified_photo and detail.get('photo_source_links'):
        with st.expander('사진 원자료 · 공개 사용 및 외관 확인 필요'):
         for source in detail['photo_source_links'][:30]:
@@ -395,8 +398,9 @@ def show():
       for col,record in zip(cols,result['rows'][start:start+3]):
        with col:
         with st.container(border=True):
+         thumbnail_photo={}
          try:
-          extra=catalog.load_details(record['vehicle_id']);photos=extra.get('photos',[]);thumbnail=catalog.photo_location(photos[0]) if photos and isinstance(photos[0],dict) else None
+          extra=catalog.load_details(record['vehicle_id']);photos=extra.get('photos',[]);thumbnail_photo=photos[0] if photos and isinstance(photos[0],dict) else {};thumbnail=catalog.photo_location(thumbnail_photo) if thumbnail_photo else None
          except (ValueError,OSError,json.JSONDecodeError):thumbnail=None
          verified_photo=photo_for(record)
          candidates=_photo_candidates_for(record) if not thumbnail and not record.get('scope') and not record.get('research_provisional') and not record.get('verified_timeline') else []
@@ -405,7 +409,10 @@ def show():
           st.image(verified_photo['url'],caption=verified_photo['caption_ko'],width='stretch')
           st.markdown('[원본]('+verified_photo['source_page']+') · [CC BY-SA]('+verified_photo['license_url']+')')
          elif chosen_photo:st.image(chosen_photo,width='stretch')
-         elif thumbnail:st.image(thumbnail,width='stretch')
+         elif thumbnail:
+          st.image(thumbnail,caption=thumbnail_photo.get('caption_ko') or None,width='stretch')
+          if thumbnail_photo.get('source_page'):st.markdown('[사진 원본]('+thumbnail_photo['source_page']+')')
+          if thumbnail_photo.get('license_url'):st.markdown('[사진 이용 허가]('+thumbnail_photo['license_url']+')')
          elif candidates:
           try:st.image(candidates[0]['image_url_for_trial'],caption='사진 후보 · 검토 중',width='stretch')
           except Exception:st.markdown('<div class="photo-pending">사진 후보 확인 중</div>',unsafe_allow_html=True)

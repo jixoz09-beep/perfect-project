@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 
 import classic_research as cr
-from timeline_rules import period_years, explicit_source_interval, dated_label, apply_timeline, timeline_vehicle, timeline_details, photo_source_links, confirmed_calendar_rows, historic_calendar_years
+from timeline_rules import period_years, explicit_source_interval, dated_label, apply_timeline, timeline_vehicle, timeline_details, photo_source_links, confirmed_calendar_rows, historic_calendar_years, year_ranges_label, verified_research_photos
 
 COUNTRIES = {'미국':'US','프랑스':'FR','영국':'GB','독일':'DE','이탈리아':'IT','벨기에':'BE','체코':'CZ','캐나다':'CA','네덜란드':'NL','대한민국':'KR','스페인':'ES','러시아':'RU','오스트리아':'AT','스위스':'CH','일본':'JP','호주':'AU','헝가리':'HU','스웨덴':'SE','뉴질랜드':'NZ','아르헨티나':'AR','노르웨이':'NO','소련':'SU','폴란드':'PL','파키스탄':'PK','핀란드':'FI','덴마크':'DK','동독':'DD','중국':'CN','칠레':'CL','라트비아':'LV'}
 MAKER_KO = {'Peugeot':'푸조','De Dion-Bouton':'드 디옹 부통','Hudson':'허드슨','White':'화이트','Kissel':'키셀','Chalmers':'차머스','Fiat':'피아트','Franklin':'프랭클린','Overland':'오버랜드','Haynes':'헤인스','Delahaye':'들라에','Cole':'콜','Velie':'벨리','Mitchell':'미첼','Auburn':'오번','Moon':'문','Knox':'녹스','Benz & Cie.':'벤츠','Packard':'팩커드','Ford':'포드','Renault':'르노','Buick':'뷰익','Cadillac':'캐딜락','Oldsmobile':'올즈모빌','Daimler':'다임러','Winton':'윈턴','Stutz':'스터츠','Hupmobile':'허프모빌','Rolls-Royce':'롤스로이스','Napier':'네이피어','Panhard et Levassor':'파나르 르바소르','Dodge':'닷지','Chevrolet':'쉐보레','Studebaker':'스터드베이커','Pierce-Arrow':'피어스 애로','Maxwell':'맥스웰','Oakland':'오클랜드','Rambler':'램블러','Brush':'브러시','Stanley':'스탠리','Cartercar':'카터카','Simplex':'심플렉스','Locomobile':'로코모빌','Chrysler':'크라이슬러','Wolseley':'울즐리','Austin':'오스틴','Lancia':'란치아','Humber':'험버','Rover':'로버','Opel':'오펠','Darracq':'다라크','Mors':'모르스'}
@@ -63,7 +63,7 @@ def details(rows):
             v=value(row,key)
             if v and v not in spec[key]:spec[key].append(v)
     units={'전장 (mm)':'mm','전폭 (mm)':'mm','전고 (mm)':'mm','축거 (mm)':'mm','중량 (kg)':'kg','출력 (hp, 원문)':'hp','배기량 (cc)':'cc','최고속도 (km/h)':'km/h'}
-    return {'photo_source_links':photo_source_links(rows),'history_ko':'\n\n'.join(hist),'specifications':[{'label_ko':k,'value':' / '.join(v),'unit':units.get(k,'')} for k,v in spec.items()], 'sources':sources(rows)}
+    return {'photos':verified_research_photos(rows),'photo_source_links':photo_source_links(rows),'history_ko':'\n\n'.join(hist),'specifications':[{'label_ko':k,'value':' / '.join(v),'unit':units.get(k,'')} for k,v in spec.items()], 'sources':sources(rows)}
 
 class IntegratedCatalog:
     def __init__(self,base,root):
@@ -167,7 +167,7 @@ class IntegratedCatalog:
                   'av_body':'','kept_gen':'','kept_face':'','first_year':years[0] if years else None,
                   'last_year':years[-1] if years else None,'known_year_count':len(years),
                   'linked_record_count':len(observations),'research_provisional':True,
-                  'calendar_years':historic_calendar_years(rs)}
+                  'calendar_years':historic_calendar_years(rs), 'documented_years':tuple(years)}
             self._cards[ident]=(card,tuple(years))
             self._observations[ident]=observations
         for gid,years in explicit_periods.items():
@@ -282,7 +282,13 @@ class IntegratedCatalog:
 
     def load_details(self,vid):
         if vid.startswith(('AVHIST-','AVTIMELINE-')):return self.load_group_details(vid)
-        return self.base.load_details(vid)
+        out=self.base.load_details(vid)
+        if not out.get('photos'):
+            gid=self._groups.get(vid)
+            if gid and self._linked.get(gid):
+                photos=verified_research_photos(self._linked[gid])
+                if photos:out={**out,'photos':photos}
+        return out
 
     def load_group_details(self,vid):
         self._build()
@@ -305,6 +311,7 @@ class IntegratedCatalog:
         specs.extend(x for x in supplemental['specifications'] if (str(x.get('label_ko')),str(x.get('value'))) not in seen)
         out['specifications']=specs
         out['photo_source_links']=supplemental.get('photo_source_links',[])
+        out['photos']=list({p.get('url') or p.get('path'):p for p in (*out.get('photos',[]),*supplemental.get('photos',[])) if isinstance(p,dict) and (p.get('url') or p.get('path'))}.values())
         out['sources']=list({s.get('url'):s for s in (*out.get('sources',[]),*supplemental['sources']) if isinstance(s,dict) and s.get('url')}.values())
         return out
 
@@ -319,7 +326,7 @@ class IntegratedCatalog:
         if record.get('period_extension'):return str(record.get('year'))+'년 생산·판매기간 자료'
         if record.get('research_provisional'):
             first,last=record.get('first_year'),record.get('last_year')
-            return '연도 미확인' if first is None else f'{first}년 자료' if first==last else f'{first}~{last}년 자료'
+            return year_ranges_label(record.get('documented_years',()))+' 자료'
         return self.base.identity_year_label(record)
 
 @lru_cache(maxsize=2)
