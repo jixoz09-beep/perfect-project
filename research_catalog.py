@@ -92,7 +92,11 @@ class IntegratedCatalog:
             country=COUNTRIES.get(value(row,cr.COUNTRY),'UNKNOWN')
             maker=cr.norm(value(row,cr.MAKER))
             raw=value(row,cr.NAME) or value(row,cr.NAME_KO)
-            key=(country,maker,cr.norm(raw))
+            year=cr.year_num(row.get(cr.YEAR))
+            maker=self.base._av_canonical_brand_year(maker,raw,value(row,cr.NAME_KO),year) if maker else ''
+            clean=self.base._av19_strip(raw,maker,value(row,cr.MAKER))
+            # Strip only explicit marque prefixes; keep historical body and version text.
+            key=(country,maker,cr.norm(clean))
             if not key[2]:continue
             grouped[key].append(row)
         if not grouped:
@@ -123,7 +127,9 @@ class IntegratedCatalog:
                 representatives.setdefault(gid,vid)
                 for maker in hits:
                     makers[(country,maker)].add((brand,self.base.maker_display_label(brand,oldlabel,y)))
-                    for name in name_terms(raw,ko,mk):
+                    clean_raw=self.base._av19_strip(raw,brand,oldlabel)
+                    clean_ko=self.base._av19_strip(ko,brand,oldlabel)
+                    for name in name_terms(raw,ko,mk)|name_terms(clean_raw,clean_ko,mk):
                         existing[(country,maker,name)].add((gid,first,last))
         raw_by_id={r[cr.ID]:r for r in self.rows}
         support=defaultdict(list)
@@ -140,9 +146,11 @@ class IntegratedCatalog:
             brands={b for b,_ in choices}
             brand=next(iter(brands)) if len(brands)==1 else (maker or 'unidentified')
             display=self.base.maker_display_label(brand,MAKER_KO.get(maker_raw,maker_raw or '제조사 미확인'),years[0] if years else None)
-            mk={maker,cr.norm(display),cr.norm(brand)}-{''}
+            mk={maker,cr.norm(maker_raw),cr.norm(display),cr.norm(brand)}-{''}
             candidates=set()
-            for n in name_terms(raw,ko,mk):
+            clean_raw=self.base._av19_strip(raw,brand,display)
+            clean_ko=self.base._av19_strip(ko,brand,display)
+            for n in name_terms(raw,ko,mk)|name_terms(clean_raw,clean_ko,mk):
                 for gid,first,last in existing.get((country,maker,n),()):
                     if not years or first is None or last is None or any(first<=y<=last for y in years):
                         candidates.add(gid)
@@ -157,7 +165,7 @@ class IntegratedCatalog:
             if len(candidates)>1:
                 continue
             ident='AVHIST-'+hashlib.sha256(repr((country,maker,key)).encode()).hexdigest()[:24]
-            display_model=label(raw,ko,maker_raw,display)
+            display_model=self.base.normalize_catalog_model(brand, '', label(raw,ko,maker_raw,display), raw, display)
             card={'vehicle_id':ident,'maker_key':brand,'maker_ko':display,'origin_code':country,
                   'model_ko':display_model,'raw_model':raw,'year':years[0] if years else None,
                   'year_kind':'recorded','source_kind':'historical','av_root':key,'av_group':ident,
