@@ -5264,6 +5264,17 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ('raw-4ce3126c8f2a967e','브루 버드'): ('bluebird','US','블루버드','Blue Bird Corporation','Blue Bird'),
     ('raw-82ccd7203184cd2c','와이유티오엔지'): ('yutong','CN','위통','Zhengzhou Yutong','Yutong'),
     ('raw-ec465d20c0fe3c94','네오플랜'): ('neoplan','DE','네오플란','NEOPLAN'),
+    # Exact spellings in the maker inventory; acquisition does not turn
+    # historic Van Hool vehicles into VDL models.
+    # https://www.vdlvanhool.com/en/about-vdl-van-hool/history
+    # https://vpic.nhtsa.dot.gov/mid/manufacturer/details/16928
+    # https://retromobile.com/en/exhibitions-events/exhibitors-list/exhibitor/SECMA-PERFORMANCE
+    # https://www.slam.org/read-watch-listen/roaring-automobile-details/
+    ('raw-3c06e8108be4c270','반호르'): ('vanhool','BE','반호울','Van Hool'),
+    ('raw-8b577a2e965d44cc','밴 에이치오오엘'): ('vanhool','BE','반호울','Van Hool'),
+    ('raw-cc6b2aa36b7259c1','에스씨유디이아르아이에이 캐머언 그리컨하우스 (에스씨지)'): ('scuderiacameronglickenhaus','US','스쿠데리아 캐머런 글리켄하우스','Scuderia Cameron Glickenhaus','Glickenhaus','SCG'),
+    ('raw-cb24f39b63ac23e1','에스이씨엠에이'): ('secma','FR','SECMA','SECMA'),
+    ('raw-ed9f7cea3844678c','들라이예'): ('delahaye','FR','들라에','Delahaye'),
 }
 _AV19_AUDITED_MAKER_PAIRS = {
     (key,_av14_key(label)):data[0]
@@ -5399,4 +5410,4 @@ def normalize_catalog_model(brand,root,label,raw='',maker=''):
 for (_brand,_alias),_root in _AV19_EXACT_BILINGUAL.items():
     for _term in _maker_display_search_terms(_brand):
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
-_AV_V9_IDENTITY_VERSION += '-observed-bilingual-r9a'
+_AV_V9_IDENTITY_VERSION += '-observed-bilingual-r9b'
