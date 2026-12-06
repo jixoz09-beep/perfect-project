@@ -5411,3 +5411,80 @@ for (_brand,_alias),_root in _AV19_EXACT_BILINGUAL.items():
     for _term in _maker_display_search_terms(_brand):
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
 _AV_V9_IDENTITY_VERSION += '-observed-bilingual-r9b'
+
+
+# V19.10: exact configuration spellings from the completed audit TSV.
+# This removes configuration text from model identity, not from source specs.
+# Unverified generations remain unverified; do not assign model years from
+# registration dates. Explicit body descriptions continue to be retained.
+_AV19_AUDIT_CONFIGS = (
+    ('kia','niro','니로',(
+        'NIRO 1 S-A','NIRO 2 S-A','NIRO 3 HEV S-A','NIRO 4 HEV S-A',
+        'NIRO ECO plug-in','NIRO FIRST EDITION S-A','NIRO PHE','NIRO PHEB',
+        'NIRO, 1,6 PHEV PREMUM DCT 5D','NIRO/GOLD/1.6 GDI GPF/DCT6/141',
+        'NIRO/GOLD/1.6 GDI/DCT6/141','NIRO/SILBER/1.6 GDI GPF/DCT6/1',
+        'NIRO/SILBER/1.6 GDI/DCT6/141','NIRO/SILBER/1.6 GDI/DCT6/141/A',
+        'NIRO/TITAN/1.6 GDI/DCT6/141','NIRO/PLATIN/1.6 GDI GPF/DCT6/1',
+        'NIRO/PLATIN/1.6 GDI/DCT6/141','NIRO/PLATIN/1.6 GDI/DCT6/141/S',
+    )),
+    ('hyundai','getz','겟츠',(
+        'GETZ 1,4 AUT.','GETZ 5D 1.4 M5','GETZ CDX','GETZ GSI','GETZ GSI CRTD','GETZ GLS',
+    )),
+    ('daewoo','nexia','넥시아',(
+        'NEXIA','NEXIA 1.5I GL','NEXIA 1.5I GL 3D','NEXIA 1.5I GL 3D AUT.',
+        'NEXIA 1.5I GL 4D','NEXIA 1.5I GL 5D','NEXIA 1.5I GLX 4D',
+        'NEXIA 1.5I GLX 4D AUT.','NEXIA 1.5I GTX','NEXIA 1.5I GTX 3D',
+        'NEXIA 1.5I GTX 5D','NEXIA 1.5I GTX 5D AUT.','NEXIA 1.5 KAT',
+    )),
+    ('ssangyong','rexton','렉스턴',(
+        'REXTON 2.7 XVT','REXTON 270 S','REXTON 270 S 5S','REXTON 270 S 5S AUTO',
+        'REXTON 270 S 7S','REXTON 270 S AUTO','REXTON 270 SX 5S AUTO',
+        'REXTON 270 SPR','REXTON 270 SPR AUTO','REXTON 270 XVT','REXTON 270 EX AUTO',
+        'REXTON 60TH ANNIVERSARY','REXTON 60TH ANNIVERSARY AUTO','REXTON RX200eXDI',
+        'REXTON RX230','REXTON RX 270','REXTON RX 270Xdi','REXTON RX270 XDI AUT.',
+        'REXTON RX 270XVT','REXTON RX 290','REXTON RX 320','REXTON ULTIMATE AUTO',
+        'REXTON E3.2 AUT.','REXTON EX AUTO','REXTON ELX','REXTON ELX AUTO',
+        'REXTON / 2.0 / D AUT.','REXTON / 2.2 / TD 4WD TOD',
+        'REXTON / 2.2 / TD AUT. 4WD TOD','REXTON 2.2CRDi',
+    )),
+)
+_AV19_CONFIG_LOOKUP={}
+for _brand,_root,_label,_forms in _AV19_AUDIT_CONFIGS:
+    _canonical=_AV_V10_ALIASES.get((_brand,_root),_root)
+    _AV_V10_LABELS.setdefault((_brand,_canonical),_label)
+    for _form in _forms:
+        _key=(_brand,_av_v10_token(_form))
+        if _AV_V10_ALIASES.get(_key,_canonical)!=_canonical:
+            continue
+        # Preserve body explicitly indicated by Nexia's door count.
+        _body=''
+        if _brand=='daewoo':
+            if re.search(r'\b(?:3D|5D)\b',_form):_body='hatchback'
+            elif re.search(r'\b4D\b',_form):_body='sedan'
+        _AV19_CONFIG_LOOKUP[_key]=(_canonical,_label,_body)
+        _AV_V10_ALIASES.setdefault(_key,_canonical)
+
+def _av19_audit_config(brand,raw):
+    head=_AV_NAME_BREAK.split(str(raw or ''),maxsplit=1)[0]
+    return _AV19_CONFIG_LOOKUP.get((brand,_av_v10_token(_av19_strip(head,brand))))
+
+_AV19_PRE_CONFIG_ID=_av_name_identity
+@functools.lru_cache(maxsize=16384)
+def _av_name_identity(brand,raw,ko,year):
+    root,body=_AV19_PRE_CONFIG_ID(brand,raw,ko,year)
+    hit=_av19_audit_config(brand,raw)
+    if not hit:return root,body
+    target,_,explicit_body=hit
+    return target,body or explicit_body
+
+_AV19_PRE_CONFIG_LABEL=normalize_catalog_model
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    hit=_av19_audit_config(brand,raw)
+    if hit and (not root or root==hit[0]):
+        return _AV_V10_LABELS.get((brand,hit[0]),hit[1])
+    return _AV19_PRE_CONFIG_LABEL(brand,root,label,raw,maker)
+
+for (_brand,_alias),(_root,_label,_body) in _AV19_CONFIG_LOOKUP.items():
+    for _term in _maker_display_search_terms(_brand):
+        _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
+_AV_V9_IDENTITY_VERSION += '-audited-configuration-r10'
