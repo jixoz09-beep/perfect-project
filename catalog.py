@@ -6029,6 +6029,13 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r20'
 # https://www.corporate-rapido.com/en/recreational-vehicle_about-us_our-story.phtml
 # https://www.promobil.de/fahrzeuge/40-jahre-caravaning-industrie-reisemobil-markengeschichte/
 _AV19_COACH_SOURCE_FIELDS = (
+    # https://www.scan-caravaning.de/en-gb/solifer (original Finnish brand; later production locations differ)
+    ("raw-94461c62833ad579","파이애트 - 에스오엘아이에프이아르","solifer","FI","솔리페르","Solifer","fiat"), # 135 previously unresolved observations
+    # https://trigano.com/en/brand/our-activities/motorhome/caravans-international/
+    # https://www.caravansinternational.it/tipologia/motorhome/
+    ("raw-85a2c7f533176da8","파이애트 - 씨아이","caravansinternational","IT","카라반스 인터내셔널","Caravans International","fiat"), # 52 previously unresolved observations
+    # https://www.kabe.se/en/news/more-than-40-years-of-experience-in-motorhome-manufacturing/
+    ("raw-07730ae89ae3a177","파이애트 - 케이에이비이","kabe","SE","카베","KABE","fiat"), # 47 previously unresolved observations
     ("raw-6443f06fdc12ac16","파이애트 - 디이티에이치엘이에프에프에스","dethleffs","DE","데틀레프스","Dethleffs","fiat"), # 640 unresolved observations
     ("raw-c41f5e28d6d7c31a","파이애트 - 비유아르에스티엔이아르","buerstner","DE","뷔르스트너","Bürstner","fiat"), # 278 unresolved observations
     ("raw-539137dad6ae750a","파이애트 - 하이머","hymer","DE","하이머","Hymer","fiat"), # 249 unresolved observations
@@ -6097,7 +6104,7 @@ def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
 _av19_prefixes.cache_clear()
 _av19_prefix_patterns.cache_clear()
 _av19_compact_patterns.cache_clear()
-_AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r21'
+_AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r24'
 
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
 
