@@ -29,7 +29,7 @@ jobs:
           cp catalog.py .audit_stage/catalog.py
           cp maker_evidence.zlib sale_evidence.zlib .audit_stage/catalog_data/
           python - <<'PY'
-          import importlib.util
+          import importlib.util, gc, resource
           from pathlib import Path
           import research_catalog
           spec = importlib.util.spec_from_file_location("catalog_audit", Path(".audit_stage/catalog.py"))
@@ -69,11 +69,15 @@ jobs:
           assert len({r["vehicle_id"] for r in rows}) == len(rows)
           assert len({r["av_group"] for r in rows}) == len(rows)
           print("Catalog cards:", len(rows))
+          del rows
+          gc.collect()
+          print("Peak RSS after full catalog scan (KiB):", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
           for name in ("Taigun", "타이군"):
               result = c.search(name, None, None, None, False, False, 1, None)
               print(name, result["total"])
           ic=research_catalog.integrate(c,Path.cwd())
           ic._build()
+          print("Peak RSS after research integration (KiB):", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
           print(dict(research_rows=len(ic.rows),linked_groups=len(ic._linked),period_groups=len(ic._linked_periods),supplementary_cards=len(ic._cards)))
           for year in (1944,1999,2005,2010,2019,2026):
               selected=ic.annual_records("비틀",year,False)
@@ -85,4 +89,5 @@ jobs:
                   assert {"AVTIMELINE-newcabrio","AVTIMELINE-newcabriofl"} <= ids
               if year==2026:
                   assert not any(v.startswith("AVTIMELINE-") for v in ids)
+          print("Final peak RSS (KiB):", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
           PY

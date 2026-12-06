@@ -100,6 +100,12 @@ class IntegratedCatalog:
             return
         # Exact name and manufacturer only; never merge based on approximate spelling.
         wanted={key[:2] for key in grouped if key[1]}
+        wanted_names=defaultdict(set)
+        for (country,maker,key),rs in grouped.items():
+            wanted_names[(country,maker)].add(key)
+            for row in rs:
+                for name in (value(row,cr.NAME),value(row,cr.NAME_KO)):
+                    wanted_names[(country,maker)].update(name_terms(name,self.base._av19_strip(name,maker,value(row,cr.MAKER)),{maker}))
         existing=defaultdict(set)
         makers=defaultdict(set)
         group_ids={}
@@ -118,14 +124,14 @@ class IntegratedCatalog:
                 mk.discard('')
                 hits={x for x in mk if (country,x) in wanted}
                 if not hits:continue
-                group_ids[vid]=gid
-                representatives.setdefault(gid,vid)
                 for maker in hits:
                     makers[(country,maker)].add((brand,self.base.maker_display_label(brand,oldlabel,y)))
                     clean_raw=self.base._av19_strip(raw,brand,oldlabel)
                     clean_ko=self.base._av19_strip(ko,brand,oldlabel)
-                    for name in name_terms(raw,ko,mk)|name_terms(clean_raw,clean_ko,mk):
+                    for name in (name_terms(raw,ko,mk)|name_terms(clean_raw,clean_ko,mk)) & wanted_names[(country,maker)]:
                         existing[(country,maker,name)].add((gid,first,last))
+                        group_ids[vid]=gid
+                        representatives.setdefault(gid,vid)
         raw_by_id={r[cr.ID]:r for r in self.rows}
         support=defaultdict(list)
         for row in self.rows:
@@ -202,12 +208,12 @@ class IntegratedCatalog:
         ids={r['vehicle_id'] for r in base}
         return [*base,*(r for r in extra if r['vehicle_id'] not in ids and (not r.get('av_group') or r['av_group'] not in groups))]
 
-    @lru_cache(maxsize=8)
+    @lru_cache(maxsize=1)
     def _dated_records(self,query,year,strict=False):
         base=self.base.search(query,year,None,None,strict,False,1,None)['rows']
         return self._merge_periods(base,self._extra(query,year,strict=strict))
 
-    @lru_cache(maxsize=8)
+    @lru_cache(maxsize=1)
     def annual_records(self,query,year,strict_model=False):
         base=self.base.annual_records(query,year,strict_model)
         extra=self._extra(query,year,strict=strict_model)
@@ -234,14 +240,14 @@ class IntegratedCatalog:
         return {'rows':rows[(page-1)*page_size:page*page_size],'total':len(rows),'page':page,'pages':pages}
 
     def country_counts(self,query='',year=None,strict_model=False,unknown_year=False):
-        if year is not None and not unknown_year:
+        if year is not None and not unknown_year and self._extra(query,year,strict=strict_model):
             return dict(Counter(r['origin_code'] for r in self._dated_records(query,year,strict_model)))
         counts=Counter(self.base.country_counts(query,year,strict_model,unknown_year))
         counts.update(r['origin_code'] for r in self._extra(query,year,strict=strict_model,unknown=unknown_year))
         return dict(counts)
 
     def maker_options(self,query='',year=None,countries=None,strict_model=False,unknown_year=False):
-        if year is not None and not unknown_year:
+        if year is not None and not unknown_year and self._extra(query,year,strict=strict_model):
             names={r['maker_key']:r['maker_ko'] for r in self._dated_records(query,year,strict_model) if countries is None or r['origin_code'] in countries}
             return [{'maker_key':k,'name_ko':v} for k,v in sorted(names.items(),key=lambda kv:kv[1])]
         names={r['maker_key']:r['name_ko'] for r in self.base.maker_options(query,year,countries,strict_model,unknown_year)}
@@ -251,6 +257,7 @@ class IntegratedCatalog:
 
     def search(self,query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
         extra=self._extra(query,year,countries,maker,strict_model,unknown_year)
+        if not extra:return self.base.search(query,year,countries,maker,strict_model,unknown_year,page,page_size)
         if year is not None and not unknown_year:
             rows=[r for r in self._dated_records(query,year,strict_model) if (countries is None or r['origin_code'] in countries) and (not maker or r['maker_key']==maker)]
             if page_size is None:return {'rows':rows,'total':len(rows),'page':1,'pages':1}
@@ -329,7 +336,7 @@ class IntegratedCatalog:
             return year_ranges_label(record.get('documented_years',()))+' 자료'
         return self.base.identity_year_label(record)
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=1)
 def _integrate(base,root,size,mtime):
     return IntegratedCatalog(base,root)
 

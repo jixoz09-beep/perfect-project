@@ -137,12 +137,12 @@ def search(query='',year=None,countries=None,maker=None,strict_model=False,unkno
   total=con.execute('SELECT COUNT(*)'+BASE+where,values).fetchone()[0];pages=max(1,(total+page_size-1)//page_size);page=min(page,pages)
   rows=con.execute('SELECT '+FIELDS+BASE+where+' ORDER BY m.name_ko,n.name_ko,v.year DESC,v.vehicle_id LIMIT ? OFFSET ?',values+[page_size,(page-1)*page_size]).fetchall()
  return {'total':total,'page':page,'pages':pages,'rows':[dict(r) for r in rows]}
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def country_counts(query='',year=None,strict_model=False,unknown_year=False):
  where,values=conditions(query,year,None,None,strict_model,unknown_year)
  with connection() as con:rows=con.execute("SELECT COALESCE(m.origin_code,'UNKNOWN') AS code,COUNT(*) AS n"+BASE+where+' GROUP BY m.origin_code',values).fetchall()
  return {r['code']:r['n'] for r in rows}
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def maker_options(query='',year=None,countries=None,strict_model=False,unknown_year=False):
  where,values=conditions(query,year,countries,None,strict_model,unknown_year)
  with connection() as con:rows=con.execute('SELECT DISTINCT m.maker_key,m.name_ko'+BASE+where+' ORDER BY m.name_ko',values).fetchall()
@@ -385,7 +385,7 @@ def conditions(query='',year=None,countries=None,maker=None,strict_model=False,u
  if integrated_manifest()[0]:where=where.replace("COALESCE(m.origin_code,'UNKNOWN')",_EFFECTIVE_ORIGIN)
  return where,values
 
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def country_counts(query='',year=None,strict_model=False,unknown_year=False):
  where,values=conditions(query,year,None,None,strict_model,unknown_year)
  expression=_EFFECTIVE_ORIGIN if integrated_manifest()[0]else"COALESCE(m.origin_code,'UNKNOWN')"
@@ -403,7 +403,7 @@ def manifest():
   result['integrated_data_date']=info.get('data_date','')
  return result
 
-@functools.lru_cache(maxsize=4096)
+@functools.lru_cache(maxsize=512)
 def _integrated_record(vehicle_id):
  path=integrated_database_path()
  if path is None:return None
@@ -520,7 +520,7 @@ def _av_scrub(text,maker=''):
   s=re.sub(r'^\s*'+re.escape(w)+r'(?=\W|$)',' ',s,flags=re.I)
  return re.sub(r'[^a-z0-9가-힣]+','',s)
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_root(maker,raw,ko):
  a=_av_scrub(raw,maker)
  b=_av_scrub(ko,maker)
@@ -531,18 +531,18 @@ def _av_root(maker,raw,ko):
  # Strip the manufacturer prefix and residual configuration suffix above.
  return a or b or normalize(raw or ko)
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_gen(raw,ko):
  s=_av_nfkc(raw)+' '+_av_nfkc(ko)
  x=_AV_GEN.search(s)
  return re.sub(r'\s+','',x.group(0)) if x else ''
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_facelift(raw,ko):
  s=_av_nfkc(raw)+' '+_av_nfkc(ko)
  return 'pre' if _AV_PRE.search(s) else 'fl' if _AV_FL.search(s) else ''
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_display(text,raw,maker):
  s=str(text or raw or '').strip()
  # Display the chosen record's trimmed label without hiding its source ID.
@@ -639,7 +639,7 @@ def search(query='',year=None,countries=None,maker=None,strict_model=False,unkno
   result.append(entry)
  return {'total':total,'page':page,'pages':pages,'rows':result}
 
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def country_counts(query='',year=None,strict_model=False,unknown_year=False):
  where,values=conditions(query,year,None,None,strict_model,unknown_year)
  cte=_av_cte(where)
@@ -648,7 +648,7 @@ def country_counts(query='',year=None,strict_model=False,unknown_year=False):
                    'FROM ranked WHERE rn=1 GROUP BY COALESCE(origin_code,\'UNKNOWN\')',values).fetchall()
  return {r['code']:r['n'] for r in rows}
 
-@functools.lru_cache(maxsize=64)
+@functools.lru_cache(maxsize=8)
 def duplicate_diagnostics(year, maker_key, name_pairs):
  """Exact displayed vs source counts for a few selected model names, using deployed catalog."""
  year=int(year)
@@ -876,7 +876,7 @@ def _av_index_path_v4():
   os.replace(output,target)
  return target
 
-@functools.lru_cache(maxsize=64)
+@functools.lru_cache(maxsize=8)
 def _av_group_members(vehicle_id):
  """Return originals represented by a displayed vehicle, preserving gen/FL signals."""
  with connection() as con:
@@ -1020,7 +1020,7 @@ def _av_merge_specs(all_specs,model_names):
   output.append({'label_ko':item['label_ko'],'value':result,'unit':item['unit']})
  return output
 
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def load_group_details(vehicle_id):
  """Merge source-linked facts from the same displayed model/year/gen/FL.
  Numeric specifications aggregate as min~max only within the SAME units.
@@ -1169,7 +1169,7 @@ def conditions(query='',year=None,countries=None,maker=None,strict_model=False,u
  where+=(' AND ' if where else ' WHERE ')+' AND '.join(add)
  return where,values
 
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def maker_options(query='',year=None,countries=None,strict_model=False,unknown_year=False):
  countries=tuple(countries) if countries is not None else None
  where,values=conditions(query,year,countries,None,strict_model,unknown_year)
@@ -1300,7 +1300,7 @@ def _av_brand_for_record(maker,raw,ko):
  return _AV_BRAND_LEGAL_ALIASES.get(prev,prev)
 
 _av_root_v5=_av_root
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_root(maker,raw,ko):
  brand=_av_brand_for_record(maker,raw,ko)
  original=_av_root_v5(maker,raw,ko)
@@ -1527,7 +1527,7 @@ def _av_global_strip_maker(text,brand):
  return s
 
 _AV_GLOBAL_OLD_ROOT=_av_root
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_global_root(maker,raw,ko,year=None):
  brand=_av_canonical_brand_year(maker,raw,ko,year)
  # Use source maker for prefix cleanup, not presentation maker that may be renamed.
@@ -1649,7 +1649,7 @@ def vehicle(vehicle_id):
 
 # The main screen uses the integrated manufacturer key (k.brand), not the
 # incoming manufacturer's old legal entity name.
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def maker_options(query='',year=None,countries=None,strict_model=False,unknown_year=False):
  countries=tuple(countries) if countries is not None else None
  where,values=conditions(query,year,countries,None,strict_model,unknown_year)
@@ -1916,7 +1916,7 @@ def _av_cte(where):
     )
 
 
-@functools.lru_cache(maxsize=64)
+@functools.lru_cache(maxsize=8)
 def _av_group_members(vehicle_id):
     """Details use exactly the same ID as search, never a second heuristic."""
     with connection() as con:
@@ -2293,7 +2293,7 @@ _AV_V10_ALIASES,_AV_V10_LABELS=_av_v10_build_aliases()
 _AV_V10_SOURCE_BRIDGES={}
 _AV_V10_OLD_GLOBAL_ROOT=_av_global_root
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_global_root(maker,raw,ko,year=None):
     brand=_av_canonical_brand_year(maker,raw,ko,year)
     original=_AV_V10_OLD_GLOBAL_ROOT(maker,raw,ko,year)
@@ -2334,15 +2334,16 @@ def _av_v10_source_bridges(original_db):
         k=_av_v10_token(_av_scrub(_av_global_strip_maker(ko,brand),brand))
         if not (re.search('[a-z]',r) and re.search('[가-힣]',k)) or not (2<=len(r)<=35 and 2<=len(k)<=35):continue
         if r==k or k in ('자동차','승용차','승합차','상용차','모델','기타','차량'):continue
-        pairs.setdefault((brand,k),set()).add(r)
-        reverse.setdefault((brand,r),set()).add(k)
+        pair=(brand,k); back=(brand,r)
+        if pair not in pairs:pairs[pair]=r
+        elif pairs[pair]!=r:pairs[pair]=None
+        if back not in reverse:reverse[back]=k
+        elif reverse[back]!=k:reverse[back]=None
     bridge={}
     # Require both sides to be one-to-one within the brand. Never infer
     # across a partially translated multi-model label.
-    for (brand,k),rs in pairs.items():
-        if len(rs)!=1:continue
-        r=next(iter(rs))
-        if len(reverse.get((brand,r),()))!=1:continue
+    for (brand,k),r in pairs.items():
+        if r is None or reverse.get((brand,r))!=k:continue
         canonical=_AV_V10_ALIASES.get((brand,r),r)
         if (brand,k) in _AV_V10_ALIASES and _AV_V10_ALIASES[(brand,k)]!=canonical:continue
         if (brand,r) in _AV_V10_ALIASES and _AV_V10_ALIASES[(brand,r)]!=canonical:continue
@@ -2487,7 +2488,7 @@ def _av_v12_clean_base_name(text,brand):
     return s or _av_global_strip_maker(text,brand)
 
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_global_root(maker,raw,ko,year=None):
     brand=_av_canonical_brand_year(maker,raw,ko,year)
     cleaned_raw=_av_v12_clean_base_name(raw,brand)
@@ -2804,7 +2805,14 @@ def _av_index_path_v4():
         with _av_prev_connection() as con:
             _AV_V10_SOURCE_BRIDGES=_av_v10_source_bridges(con)
         _av_global_root.cache_clear()
-    return _av14_build_index()
+    result=_av14_build_index()
+    # Build-time memoization is disposable; the stable index is on disk.
+    for name in ('_av_global_root','_av_name_identity','_av_body_head','_av_known_trim_root','_av16_exact_key','_av19_prefixes','_av19_prefix_patterns'):
+        clear=getattr(globals().get(name),'cache_clear',None)
+        if clear:clear()
+    import gc
+    gc.collect()
+    return result
 
 @functools.lru_cache(maxsize=1)
 def maker_recovery_full_report():
@@ -2985,7 +2993,7 @@ _AV16_STOP_MODEL_KEYS={
 def _av16_exact_key(s):
     return _av14_key(s)
 
-@functools.lru_cache(maxsize=32768)
+@functools.lru_cache(maxsize=4096)
 def _av16_reference_brand(maker,display):
     # A legal maker key or an independently catalogued company name counts as
     # evidence. A Raw hash, a company-less placeholder, or a model substring
@@ -3009,7 +3017,10 @@ def _av16_scan_known_makers(original):
     non-synthetic original maker fields. Each entire model spelling must be
     unique across all such manufacturers to be eligible for a Raw lookup.
     """
-    refs=_av16_defaultdict(set)
+    refs={}
+    def remember(key,brand):
+        if key not in refs:refs[key]=brand
+        elif refs[key]!=brand:refs[key]=None
     scan=original.execute('SELECT DISTINCT m.maker_key,m.name_ko,n.raw_name,n.name_ko '
         'FROM models n JOIN makers m ON m.maker_id=n.maker_id')
     examples=0
@@ -3022,17 +3033,18 @@ def _av16_scan_known_makers(original):
         for name in (raw,ko):
             key=_av16_exact_key(name)
             if 5<=len(key)<=75 and key not in _AV16_STOP_MODEL_KEYS and len(set(key))>=3:
-                refs[key].add(brand)
+                remember(key,brand)
             # A verified original company-prefix can be removed at the
             # boundary, never a bare prefix lacking brand proof.
             no_maker=_av_global_strip_maker(name,brand)
             key=_av16_exact_key(no_maker)
             if 5<=len(key)<=75 and key not in _AV16_STOP_MODEL_KEYS and len(set(key))>=3:
-                refs[key].add(brand)
-    unique={k:next(iter(brands)) for k,brands in refs.items() if len(brands)==1}
-    return unique,{'reference_maker_models':examples,
-                   'unique_full_model_spellings':len(unique),
-                   'ambiguous_full_model_spellings':len(refs)-len(unique)}
+                remember(key,brand)
+    ambiguous=[k for k,v in refs.items() if v is None]
+    for key in ambiguous:del refs[key]
+    return refs,{'reference_maker_models':examples,
+                   'unique_full_model_spellings':len(refs),
+                   'ambiguous_full_model_spellings':len(ambiguous)}
 
 def _av14_reconcile_source_makers(original):
     global _AV16_RECORD_PROOF,_AV16_REFERENCE_STATS
@@ -3243,7 +3255,7 @@ _AV_TRIM_ROOT_ALIASES = {
 
 }
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_known_trim_root(brand,name):
     models=_AV_TRIM_MODELS.get(brand)
     if not models or not name:
@@ -3282,7 +3294,7 @@ def _av_known_trim_root(brand,name):
     return best
 
 _AV_ROOT_BEFORE_TRIMS=_av_global_root
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_global_root(maker,raw,ko,year=None):
     brand=_av_canonical_brand_year(maker,raw,ko,year)
     original=_AV_ROOT_BEFORE_TRIMS(brand,raw,ko,year)
@@ -3470,7 +3482,7 @@ def _av_market_version(brand,root,raw,ko,year,year_kind,market):
     match=next(matches,None)
     return (match[1],match[2]) if match and (not gen or gen==match[1]) else (gen,stage)
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_body_head(brand, raw, korean):
     name=_av_global_strip_maker(_AV_NAME_BREAK.split(_av_nfkc(raw or korean),maxsplit=1)[0],brand)
     # Multiword vehicle body descriptions take precedence over the word "van".
@@ -3500,7 +3512,7 @@ def _av_body_head(brand, raw, korean):
     stripped=_AV_BODY_WORD.sub(' ',name).strip(' ._-()')
     return stripped or name,body
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_name_identity(brand,raw,ko,year):
     head,body=_av_body_head(brand,raw,ko)
     root=_av_global_root(brand,raw,ko,year)
@@ -3536,7 +3548,7 @@ def _av_name_identity(brand,raw,ko,year):
                     break
     return root,body
 
-@functools.lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=2048)
 def _av_version(brand,root,raw,ko):
     names=' '.join(_AV_NAME_BREAK.split(_av_nfkc(s),maxsplit=1)[0] for s in (raw,ko))
     chassis=_AV_GEN_CODE.get((brand,root))
@@ -3685,6 +3697,8 @@ def _av_reconcile_trim_roots(index):
     for brand,root in index.execute('SELECT DISTINCT brand,root FROM vehicle_keys'):
         names[brand].add(root)
     with_change=[]
+    changed_count=0
+    index.execute('CREATE TEMP TABLE trim_root_changes(vid TEXT PRIMARY KEY,root TEXT,gen TEXT,face TEXT)')
     index.execute('ATTACH DATABASE ? AS source',(database_path().as_uri()+'?mode=ro&immutable=1',))
     _configure_sqlite(index, 'source')
     cursor=index.execute('SELECT k.vehicle_id,k.brand,k.root,n.raw_name,n.name_ko,k.year,v.year_kind,v.source_markets '
@@ -3697,13 +3711,16 @@ def _av_reconcile_trim_roots(index):
         if model==root:continue
         gen,stage=_av_market_version(brand,model,raw,ko,year,kind,market)
         with_change.append((vid,model,gen,stage))
+        changed_count+=1
+        if len(with_change)>=2048:
+            index.executemany('INSERT INTO trim_root_changes VALUES (?,?,?,?)',with_change)
+            with_change.clear()
     cursor.close()
-    index.execute('CREATE TEMP TABLE trim_root_changes(vid TEXT PRIMARY KEY,root TEXT,gen TEXT,face TEXT)')
     index.executemany('INSERT INTO trim_root_changes VALUES (?,?,?,?)',with_change)
     index.execute('UPDATE vehicle_keys AS k SET (root,gen,face)=(SELECT root,gen,face FROM trim_root_changes WHERE vid=k.vehicle_id) '
                   'WHERE vehicle_id IN (SELECT vid FROM trim_root_changes)')
     index.execute('CREATE TABLE identity_audit(metric TEXT PRIMARY KEY,value INTEGER)')
-    index.execute("INSERT INTO identity_audit VALUES('additional_trim_matches',?)",(len(with_change),))
+    index.execute("INSERT INTO identity_audit VALUES('additional_trim_matches',?)",(changed_count,))
     index.execute('DROP TABLE trim_root_changes')
 
 
@@ -3738,7 +3755,7 @@ def _search_cards(query='',year=None,countries=None,maker=None,strict_model=Fals
         rows.append({**row,'model_ko':label,'maker_ko':maker})
     return {**result,'rows':rows}
 
-_cached_search_page = functools.lru_cache(maxsize=96)(_search_cards)
+_cached_search_page = functools.lru_cache(maxsize=12)(_search_cards)
 
 def search(query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
     countries = tuple(countries) if countries is not None else None
@@ -4017,7 +4034,7 @@ _SALE_QUERY_SUFFIXES = sorted({(normalize(name), shape) for shape, name in _SALE
                               | {(normalize(shape), shape) for shape in _SALE_BODIES},
                               key=lambda pair:-len(pair[0]))
 
-@functools.lru_cache(maxsize=192)
+@functools.lru_cache(maxsize=16)
 def _sale_filtered(query='', year=None, countries=None, maker=None, scope='sale'):
     query=normalize(query)
     return tuple(row for row in _sale_cards().values()
@@ -4172,7 +4189,7 @@ def load_details(vehicle_id):
         return _SALE_OLD_DETAILS(reference) if reference else {}
     return _SALE_OLD_DETAILS(vehicle_id)
 
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def load_group_details(vehicle_id):
     if not vehicle_id.startswith('AVSALE-'):
         return _SALE_OLD_GROUP(vehicle_id)
@@ -4293,7 +4310,7 @@ def _research_like(query):
     return '%'+normalize(query).replace('_','\\_')+'%'
 
 
-@functools.lru_cache(maxsize=128)
+@functools.lru_cache(maxsize=16)
 def research_search(query='', source='', page=1, identity=(), page_size=20):
     clauses, params = [], []
     if identity:
@@ -4321,7 +4338,7 @@ def research_search(query='', source='', page=1, identity=(), page_size=20):
         return total,tuple(dict(row) for row in rows),page
 
 
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=24)
 def research_record(record_id):
     with _research_connection() as db:
         if db is None:
@@ -4346,7 +4363,7 @@ def _research_specs(values, info, compact):
     return output
 
 
-@functools.lru_cache(maxsize=512)
+@functools.lru_cache(maxsize=32)
 def _research_exact(vehicle_id):
     if not vehicle_id.startswith('AV-'):
         return {}
@@ -4368,7 +4385,7 @@ def _research_exact(vehicle_id):
 _group_before_research = load_group_details
 
 
-@functools.lru_cache(maxsize=128)
+@functools.lru_cache(maxsize=16)
 def load_group_details(vehicle_id):
     data = _group_before_research(vehicle_id)
     if not research_manifest()[1]:
@@ -4665,7 +4682,7 @@ for _brand, _models in _AV19_NAMES.items():
 
 _AV19_OLD_STRIP = _av_global_strip_maker
 
-@functools.lru_cache(maxsize=4096)
+@functools.lru_cache(maxsize=512)
 def _av19_prefixes(brand, display=''):
     values = {
         brand, display, _AV_MAKER_NAMES.get(brand, ''),
@@ -4678,7 +4695,7 @@ def _av19_prefixes(brand, display=''):
     return sorted((str(v).strip() for v in values if v and len(str(v).strip()) >= 2),
                   key=lambda v: (-len(v), v.casefold()))
 
-@functools.lru_cache(maxsize=4096)
+@functools.lru_cache(maxsize=512)
 def _av19_prefix_patterns(brand, display=''):
     return tuple(
         re.compile(r'(?i)^' + r'[\s\-]*'.join(re.escape(p) for p in re.split(r'[\s\-]+', prefix))
