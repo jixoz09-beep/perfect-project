@@ -4997,7 +4997,7 @@ for (_brand,_root),_label in _AV19_AUDITED_EXACT.items():
     _AV_V10_LABELS[(_brand,_root)]=_label
     _AV_V10_ALIASES[(_brand,_root)]=_root
     _AV19_LABELS[(_brand,_root)]=_label
-_AV19_MERCEDES_CODE=re.compile(r'(?i)^(W\d{3})(?:\s+(II|III|IV))?$|^(C\s*111)\s*[-–]?\s*(I|II|III|IV)$')
+_AV19_MERCEDES_CODE=re.compile(r'(?i)^(W\s*\d{3})(?:\s+(II|III|IV))?$|^(C\s*111)\s*[-–]?\s*(I|II|III|IV)$')
 
 def _av19_verified_code(brand,raw):
     value=_av19_strip(raw,brand)
@@ -5008,7 +5008,7 @@ def _av19_verified_code(brand,raw):
         hit=_AV19_MERCEDES_CODE.fullmatch(value)
         if hit:
             if hit[1]:
-                label=hit[1].upper()+(' '+hit[2].upper() if hit[2] else '')
+                label=re.sub(r'\s+','',hit[1]).upper()+(' '+hit[2].upper() if hit[2] else '')
             else:
                 label='C111-'+hit[4].upper()
             return _av_v10_token(label),label
@@ -5069,3 +5069,47 @@ for (_brand,_alias),_root in _AV_V10_ALIASES.items():
     for _term in _maker_display_search_terms(_brand):
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
 _AV_V9_IDENTITY_VERSION += '-audited-exact-codes-r5'
+
+
+# V19.6: exact punctuation/spacing duplicates found in the full audit.
+# Do not merge generic engine designations such as xDrive30i or 2.8 IDTD.
+_AV19_FORMAT_EXACT = {
+    ('mercedesbenz','slc300'):('slc','convertible','SLC'),
+    ('mercedesbenz','slk350'):('slk','convertible','SLK'),
+    ('chevrolet','sportvank6kampeerauto'):('sportvank6kampeerauto','van','Sportvan K6'),
+    ('citroen','4dsedan2cv4aza2'):('2cv4aza2','sedan','2CV 4 (AZ-A2)'),
+    ('citroen','4dsedan2cv4aza22400'):('2cv4aza22400','sedan','2CV 4 (AZ-A2/2400)'),
+    ('jaguar','xj6vandenplas'):('xj6vandenplas','sedan','XJ6 Vanden Plas'),
+    ('buerstner','ducato23jtd250cemabt620travelvan'):('ducato23jtd250cemabt620travelvan','van','Travel Van T620'),
+    ('fiat','triganofl1'):('triganofl1','','Trigano FL1'),
+}
+def _av19_format_exact(brand,raw):
+    return _AV19_FORMAT_EXACT.get((brand,_av_v10_token(_av19_strip(raw,brand))))
+
+_AV19_PRE_FORMAT_ID=_av_name_identity
+@functools.lru_cache(maxsize=16384)
+def _av_name_identity(brand,raw,ko,year):
+    root,body=_AV19_PRE_FORMAT_ID(brand,raw,ko,year)
+    exact=_av19_format_exact(brand,raw)
+    return exact[:2] if exact else (root,body)
+
+_AV19_PRE_FORMAT_VERSION=_av_market_version
+def _av_market_version(brand,root,raw,ko,year,year_kind,market):
+    gen,face=_AV19_PRE_FORMAT_VERSION(brand,root,raw,ko,year,year_kind,market)
+    exact=_av19_verified_code(brand,raw)
+    if brand=='mercedesbenz' and exact and re.fullmatch(r'w\d{3}',exact[0]):
+        return exact[0],face
+    if brand=='fiat' and _av19_format_exact(brand,raw)==_AV19_FORMAT_EXACT[('fiat','triganofl1')]:
+        return gen,''
+    return gen,face
+
+_AV19_PRE_FORMAT_LABEL=normalize_catalog_model
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    exact=_av19_format_exact(brand,raw)
+    if exact:
+        return exact[2]
+    return _AV19_PRE_FORMAT_LABEL(brand,root,label,raw,maker)
+
+for (_brand,_raw),(_root,_body,_label) in _AV19_FORMAT_EXACT.items():
+    _AV_V10_ALIASES.setdefault((_brand,_raw),_root)
+_AV_V9_IDENTITY_VERSION += '-verified-format-splits-r6'
