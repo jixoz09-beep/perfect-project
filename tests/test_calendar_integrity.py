@@ -339,6 +339,13 @@ class CalendarIntegrity(unittest.TestCase):
             self.assertIn(author,photo['caption_ko'])
             self.assertTrue(photo['license_url'].startswith('https://creativecommons.org/'))
             self.assertIsNone(photo_for({'vehicle_id':vid,'year':year-1}))
+    def test_british_pioneer_and_postwar_archive_records(self):
+        for key,a,b,country,basis in (("gurney-steam-coach-1831",1831,1831,"GB","recorded",),("rickett-steam-car-1860",1860,1860,"GB","manufacture",),("grenville-steam-carriage-1875",1875,1875,"GB","manufacture",),("butler-petrol-cycle-1888",1888,1888,"GB","recorded",),("santler-steam-car-1889",1889,1889,"GB","manufacture",),("bremer-motor-car-1894",1894,1894,"GB","recorded",),("knight-motor-car-1895",1895,1895,"GB","manufacture",),("lanchester-prototype-1896",1896,1896,"GB","recorded",),("royalenfield-quadricycle-1900",1900,1900,"GB","manufacture",),("royce-10hp-1904",1904,1904,"GB","recorded",),("alfa-rl-super-sport",1922,1927,"IT","production",),("alfa-6c1500-super-sport",1928,1929,"IT","production",),("studebaker-champion-1947-intro",1946,1946,"US","introduction",),("studebaker-commander-1947-intro",1946,1946,"US","introduction",),("studebaker-m5-1947",1947,1947,"US","manufacture",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록'}[basis])
+            self.assertTrue(timeline_details(vid)['sources'])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
