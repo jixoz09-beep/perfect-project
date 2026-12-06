@@ -5421,6 +5421,18 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ("raw-1a6eb144fd23310e","브우얼"): ("buell","US","뷰엘","Buell"),  # 28 unresolved observations in audit 47690226289
     # https://vpic.nhtsa.dot.gov/mid/manufacturer/details/14236
     ("raw-0aae0d5086cfa52f","에스에이치아이엔이아르에이와이"): ("shineray","CN","신레이","Shineray"),  # 28 unresolved observations in audit 47690226289
+    # https://www.upi.com/Archives/1987/07/01/Business-TodayNEWLNTraditional-values-are-good-business/7366552110400/
+    ("raw-5463b158dd210ec6","크래시크 아르오에이디에스티이아르에스"): ("classicroadsters","US","클래식 로드스터스","Classic Roadsters"),  # 138 unresolved rows in audit 47693303305
+    # https://www.aebi-schmidt.com/en/about-us/our-brands/
+    ("raw-11350907107c6a3f","에이이비아이"): ("aebi","CH","아에비","Aebi"),  # 58 unresolved rows in audit 47693303305
+    # https://whatclassiccar.co.uk/car-manufacturers/robin-hood/
+    ("raw-ce80eed02539a26a","라번 후드"): ("robinhood","GB","로빈 후드","Robin Hood Engineering"),  # 47 unresolved rows in audit 47693303305
+    # https://whatclassiccar.co.uk/car-manufacturers/dax/
+    ("raw-d8f845a76d3da0c4","대크스 코브러"): ("dax","GB","닥스","Dax"),  # 44 unresolved rows in audit 47693303305
+    # https://vpic.nhtsa.dot.gov/mid/manufacturer/details/16928
+    ("raw-420ad8d435be0660","그리컨하우스"): ("scuderiacameronglickenhaus","US","스쿠데리아 캐머런 글리켄하우스","Glickenhaus"),  # 40 unresolved rows in audit 47693303305
+    # https://www.registrostoricobianchi.it/la-bianchi/le-auto/
+    ("raw-20deb183fe07521b","비앙키"): ("bianchi","IT","비앙키","Bianchi"),  # 39 unresolved rows in audit 47693303305
     # Exact source fields, audited against maker inventory 47690226289.
     # https://media.cnh.com/ASIA-PACIFIC-English/new-holland-agriculture/nha-history/new-holland-agriculture-history/s/8932d30e-801c-450e-9009-5d6e4a553e54
     ("raw-f88f96e60f4d36ac","누 하런드"): ("newholland","US","뉴홀랜드","New Holland"),  # 382 previously unresolved records
@@ -5996,3 +6008,5 @@ _av19_prefixes.cache_clear()
 _av19_prefix_patterns.cache_clear()
 _av19_compact_patterns.cache_clear()
 _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r21'
+
+_AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
