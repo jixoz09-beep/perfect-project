@@ -2757,6 +2757,8 @@ def _av14_build_index():
                         root='rawsource:'+sourcekey+':'+(root or str(vid))
                     else:
                         brand=verified or _av_canonical_brand_year(maker,raw,ko,year)
+                        # Recovered manufacturer keys must also pass exact legal-name alias reconciliation.
+                        brand=_AV19_BRAND_KEYS.get(_av_v10_token(brand),brand)
                         origin=_AV_KNOWN_BRANDS.get(brand) or _av_maker_origin(maker,previous_origin)
                         root,body=_av_name_identity(brand,raw,ko,year)
                         if not root:root='unidentified:'+str(vid)
@@ -4897,7 +4899,7 @@ for _brand, _codes in {
     'genesis': 'G70 G80 G90 GV70 GV80',
     'mercedesbenz': 'CLA CLS GLA GLB GLC GLE GLS EQE EQS EQA EQB',
     'subaru': 'BRZ WRX',
-    'honda': 'NSX S2000',
+    'honda': 'CR-V HR-V ZR-V NSX S2000',
     'nissan': 'GT-R',
     'mazda': 'CX-3 CX-5 CX-30 CX-50 CX-60 CX-90 MX-5',
     'volkswagen': 'ID.3 ID.4 ID.5 ID.7',
@@ -4979,3 +4981,91 @@ for (_brand,_alias),_root in _AV_V10_ALIASES.items():
     for _term in _terms:
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
 _AV_V9_IDENTITY_VERSION += '-name-audit-r4'
+
+
+
+# V19.5: corrections established by the exhaustive name audit.
+# Exact same-brand model codes observed under multiple roots. All source
+# observations remain immutable; only the model identity/display index changes.
+_AV19_AUDITED_EXACT = {
+    ('knaus','244'):'244',
+    ('rapido','997m'):'997M',
+    ('rapido','906'):'906',
+    ('mclouis','p700'):'P700',
+}
+for (_brand,_root),_label in _AV19_AUDITED_EXACT.items():
+    _AV_V10_LABELS[(_brand,_root)]=_label
+    _AV_V10_ALIASES[(_brand,_root)]=_root
+    _AV19_LABELS[(_brand,_root)]=_label
+_AV19_MERCEDES_CODE=re.compile(r'(?i)^(W\d{3})(?:\s+(II|III|IV))?$|^(C\s*111)\s*[-–]?\s*(I|II|III|IV)$')
+
+def _av19_verified_code(brand,raw):
+    value=_av19_strip(raw,brand)
+    key=_av_v10_token(value)
+    if (brand,key) in _AV19_AUDITED_EXACT:
+        return key,_AV19_AUDITED_EXACT[(brand,key)]
+    if brand=='mercedesbenz':
+        hit=_AV19_MERCEDES_CODE.fullmatch(value)
+        if hit:
+            if hit[1]:
+                label=hit[1].upper()+(' '+hit[2].upper() if hit[2] else '')
+            else:
+                label='C111-'+hit[4].upper()
+            return _av_v10_token(label),label
+    return None
+
+_AV19_IDENTITY_BEFORE_AUDIT=_av_name_identity
+@functools.lru_cache(maxsize=16384)
+def _av_name_identity(brand,raw,ko,year):
+    root,body=_AV19_IDENTITY_BEFORE_AUDIT(brand,raw,ko,year)
+    exact=_av19_verified_code(brand,raw)
+    return (exact[0],body) if exact else (root,body)
+
+_AV19_NORMALIZE_BEFORE_AUDIT=normalize_catalog_model
+
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    exact=_av19_verified_code(brand,raw)
+    if exact:
+        return exact[1]
+    # The source audit found chassis/experimental variant codes collapsed to
+    # the manufacturer's name or a truncated Roman-numeral label.
+    if brand=='mercedesbenz':
+        code=re.fullmatch(r'w(\d{3})(ii|iii|iv)?|c111(i|ii|iii|iv)',str(root or ''),re.I)
+        if code:
+            if code[1]:return 'W'+code[1]+(' '+code[2].upper() if code[2] else '')
+            return 'C111-'+code[3].upper()
+        if _av_v10_token(raw)=='mercedesbenz' and str(root or '') in ('벤즈','머세이디즈벤즈','mercedesbenz'):
+            return '모델명 미확인'
+    if str(root or '').startswith('unidentified:'):
+        return '모델명 미확인'
+    if brand=='kia' and root=='k3bl7':
+        return 'K3 (BL7)'
+    return _AV19_NORMALIZE_BEFORE_AUDIT(brand,root,label,raw,maker)
+
+# Source audit: two official records describe the identical January 1980
+# Celica Camry launch but disagree on the root. The 1982 full model change
+# stays a separate vehicle. Do not merge the later Camry into Celica Camry.
+# https://global.toyota/en/newsroom/toyota/26326488.html
+# https://www.toyota-global.com/company/history_of_toyota/75years/vehicle_lineage/car/id60002022/
+_AV19_SALE_ID_BEFORE_AUDIT=_sale_identity
+def _sale_identity(record):
+    if (record['brand']=='toyota' and record['year']==1980 and
+        record['root'] in ('camry','celicacamry') and
+        _av_v10_token(record['label'])=='celicacamry'):
+        return 'celicacamry'
+    return _AV19_SALE_ID_BEFORE_AUDIT(record)
+_AV_V10_LABELS[('toyota','celicacamry')]='셀리카 캠리'
+_AV19_LABELS[('toyota','celicacamry')]='셀리카 캠리'
+for _alias in ('celicacamry','셀리카캠리'):
+    _AV_V10_ALIASES[('toyota',_alias)]='celicacamry'
+
+# Preserve links for already distributed sale-card IDs.
+for _scope in ('sale','release'):
+    _old_id=_sale_card_key(_scope,'toyota','camry',1980,'sedan')
+    _new_id=_sale_card_key(_scope,'toyota','celicacamry',1980,'sedan')
+    if _old_id in _SALE_EXACT_GROUPS:
+        _SALE_EXACT_GROUPS.setdefault(_new_id,_SALE_EXACT_GROUPS[_old_id])
+for (_brand,_alias),_root in _AV_V10_ALIASES.items():
+    for _term in _maker_display_search_terms(_brand):
+        _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
+_AV_V9_IDENTITY_VERSION += '-audited-exact-codes-r5'
