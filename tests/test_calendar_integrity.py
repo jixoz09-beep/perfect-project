@@ -301,6 +301,13 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록'}[basis])
             self.assertTrue(timeline_details(vid)['sources'])
+    def test_austrian_swiss_museum_records(self):
+        for key,a,b,country,basis in (("steyr-baby-50-55",1936,1940,"AT","production",),("steyr-220-family",1937,1941,"AT","production",),("lohner-porsche-electric-1900",1900,1900,"AT","recorded",),("austrodaimler-adme-1922",1922,1922,"AT","manufacture",),("popp-patentmotorwagen",1898,1899,"CH","production",),("turicum-type-d-1912",1912,1912,"CH","recorded",),("monteverdi-sierra-1978",1978,1978,"CH","manufacture",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','recorded':'차량 역사 기록'}[basis])
+            self.assertTrue(timeline_details(vid)['sources'])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
