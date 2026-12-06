@@ -5331,6 +5331,16 @@ _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
 # https://en.yutong.com/about/about-yutong/
 # https://www.neoplan.com/global/en/
 _AV19_AUDITED_MAKER_FIELDS = {
+    # https://dot.report/vehicle/yester-year-auto
+    ("raw-47d0c1aa7293ea60","와이이에스티이아르 이 오토"): ("yesteryearauto","US","예스터 이어 오토","Yester Year Auto"), # 192 unresolved rows in audit 16009381036; source model names match
+    # https://allcarindex.com/brand/united-states/classic-sports-cars-daytona
+    ("raw-ebf649e59ea2d477","크래시크 스포츠 카르즈"): ("classicsportscars","US","클래식 스포츠 카스","Classic Sports Cars"), # 111 unresolved rows in audit 16009381036; source model names match
+    # https://www.rte.ie/archives/2024/1013/1469915-tmc-costin-sports-car/
+    ("raw-6c7be2224856135d","카스틴 스포츠 카"): ("tmccostin","IE","TMC 코스틴","Costin Sports Car"), # 74 unresolved rows in audit 16009381036; source model names match
+    # https://vpic.nhtsa.dot.gov/decoder/Manufacturer/Details/?IsExport=True&id=7217
+    ("raw-927ffc5c4f918b40","유케이이와이씨에이치이와이엠에이"): ("ukeycheyma","US","유키체이마","Ukeycheyma"), # 48 unresolved rows in audit 16009381036; source model names match
+    # https://silodrome.com/mosler-raptor-prototype/
+    ("raw-7b7f30e7e9994e6e","마서러"): ("mosler","US","모슬러","Mosler Automotive"), # 38 unresolved rows in audit 16009381036; source model names match
     # https://www.man.eu/corporate/en/about-man/history/history.html
     ("raw-29cd619067dc7152","엔이오피엘에이엔"): ("neoplan","DE","네오플란","NEOPLAN"), # 110 unresolved rows in audit 16009381036, source model samples reviewed
     # https://www.dfsk.com/
@@ -6311,4 +6321,4 @@ _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r24'
 
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
 
-_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r28'
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r29'
