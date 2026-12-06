@@ -14,6 +14,24 @@ NUMBERED = re.compile(r"(?i)^(?:[a-z]{0,5}[-. ]?\d{1,5}[a-z]{0,5}|\d{1,5}|[a-z]{
 
 def run(c, ic, output=Path("catalog-name-audit")):
     output.mkdir(exist_ok=True)
+    # Exact source labels and display-only corrections must preserve vehicle
+    # family boundaries and avoid interpreting engine descriptions as names.
+    for brand,raw,expected in (
+        ('infiniti','Infiniti G35 · 3.5L V6 5AT AWD (309 HP)','G35'),
+        ('infiniti','Infiniti EX · 3.7L V6 7AT RWD (325 HP)','EX'),
+        ('lincoln','Lincoln MKX · 3.7L Cyclone V6 6AT AWD (303 HP)','MKX'),
+        ('tata','Tata MOTORS Nano · 0.6L 4MT RWD (38 HP)','나노'),
+        ('citroen','시트로엥 CITROEN 2CV · 0.4L 4MT FWD (10 HP)','2CV'),
+    ):
+        assert c.normalize_catalog_model(brand,'','V6 5AT',raw)==expected,(brand,raw)
+    assert c._av_name_identity('infiniti','Infiniti G35 · 3.5L V6 5AT AWD (309 HP)','',2006)[0]=='g35'
+    assert c._av_name_identity('infiniti','Infiniti EX · 3.7L V6 7AT RWD (325 HP)','',2013)[0]=='ex'
+    assert c.normalize_catalog_model('dethleffs','trend','TREND','TREND T 7057 DBM')=='TREND T 7057 DBM'
+    assert c.normalize_catalog_model('chausson','718','CHAUSSON','CHAUSSON 718 XLB')=='718 XLB'
+    assert c._av19_strip('Gordon Murray Automotive T.33','gordonmurrayautomotive')=='T.33'
+    assert c._av19_strip('Bufori La Joya','bufori')=='La Joya'
+    assert c._av19_strip('Fordson','ford')=='Fordson'
+    print("Verified spec-head, camper and manufacturer display regressions passed",flush=True)
     counts = Counter()
     samples = defaultdict(list)
     maker_inventory = Counter()
