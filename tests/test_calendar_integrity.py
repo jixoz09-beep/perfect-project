@@ -280,6 +280,13 @@ class CalendarIntegrity(unittest.TestCase):
             for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','recorded':'차량 역사 기록'}[basis])
+    def test_czech_early_documented_periods(self):
+        for key,a,b in (("lk-lw-tricycle",1905,1911,),("lk-e-montenegro",1908,1909,),("skoda-645-family",1929,1934,),("skoda-popular-family",1934,1946,),("skoda-rapid-1935-family",1935,1938,),("skoda-rapid-ohv-family",1938,1947,),("skoda-rapid-motorway",1939,1941,),("skoda-favorit-prewar",1936,1941,),("skoda-superb902",1936,1936,),("skoda-superb913",1936,1939,),("skoda-superb924-family",1938,1949,),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']=='CZ'})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),'생산기간 근거')
+            self.assertTrue(timeline_details(vid)['sources'])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
