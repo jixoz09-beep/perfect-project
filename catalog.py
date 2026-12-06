@@ -5331,6 +5331,20 @@ _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
 # https://en.yutong.com/about/about-yutong/
 # https://www.neoplan.com/global/en/
 _AV19_AUDITED_MAKER_FIELDS = {
+    # https://www.knaustabbert.de/en/company/
+    ("raw-89cdd4a4b6331aed","노즈 태버트"): ("knaustabbert","DE","크나우스 태버트","Knaus Tabbert"), # 89 unresolved source rows in audit artifact 16007541499
+    # https://www.wirtgen-group.com/en-us/company/hamm/about-us/
+    ("raw-49cca9685b4aa4f8","햄"): ("hamm","DE","함","HAMM"), # 37 unresolved source rows in audit artifact 16007541499
+    # https://trigano.com/en/brand/our-activities/motorhome/caravans-international/
+    ("raw-9638cac8e6cdfa86","캐러밴즈 아이엔티이아르엔에이티. 스파"): ("caravansinternational","IT","카라반스 인터내셔널","Caravans International"), # 49 unresolved source rows in audit artifact 16007541499
+    # https://www.corporate-rapido.com/en/recreational-vehicle_our-brands_dreamer.phtml
+    ("raw-2d354a2fb4066717","드리머"): ("dreamer","FR","드리머","Dreamer"), # 38 unresolved source rows in audit artifact 16007541499
+    # https://www.corporate-rapido.com/en/recreational-vehicle_our-brands_pla.phtml
+    ("raw-76ae5967d24ea17a","피. 엘. 에이."): ("pla","IT","P.L.A.","P.L.A."), # 36 unresolved source rows in audit artifact 16007541499
+    # https://www.brp.com/en/our-company/about-us.html
+    ("raw-942c013fadacd542","스키 - 두"): ("skidoo","CA","스키두","Ski-Doo"), # 35 unresolved source rows in audit artifact 16007541499
+    # https://www.alexander-dennis.com/company/about-us/
+    ("raw-7965a665163253a1","데니스"): ("dennis","GB","데니스","Dennis"), # 35 unresolved source rows in audit artifact 16007541499
     ('raw-526f000365a04c1c','창안 자동차'): ('changan','CN','창안','Changan Automobile','Changan'),
     ('raw-6fc7cb2f75b7ccc8','브이아이엔에프에이에스티'): ('vinfast','VN','빈패스트','VinFast'),
     ('raw-3c8e2f0da6f74d51','스튜더베이커'): ('studebaker','US','스터드베이커','Studebaker'),
@@ -6029,6 +6043,8 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r20'
 # https://www.corporate-rapido.com/en/recreational-vehicle_about-us_our-story.phtml
 # https://www.promobil.de/fahrzeuge/40-jahre-caravaning-industrie-reisemobil-markengeschichte/
 _AV19_COACH_SOURCE_FIELDS = (
+    # https://www.adria-mobil.com/inspirations/brand/a-lifetime-of-discovery
+    ("raw-27024547138f8d01","러노 - 아드리어","adria","SI","아드리아","Adria","renault"), # 37 unresolved source rows in audit artifact 16007541499
     # https://www.scan-caravaning.de/en-gb/solifer (original Finnish brand; later production locations differ)
     ("raw-94461c62833ad579","파이애트 - 에스오엘아이에프이아르","solifer","FI","솔리페르","Solifer","fiat"), # 135 previously unresolved observations
     # https://trigano.com/en/brand/our-activities/motorhome/caravans-international/
@@ -6108,4 +6124,4 @@ _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r24'
 
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
 
-_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r23'
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r25'
