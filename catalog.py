@@ -5302,6 +5302,21 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ('raw-8f0d50589fefd2cc','씨엘에이에이에스'): ('claas','DE','클라스','CLAAS'),
     ('raw-88a0a7c395dc1634','케이와이엠씨오'): ('kymco','TW','킴코','KYMCO'),
     ('raw-d695f7c42f7ac91c','브이에이엘티아르에이'): ('valtra','FI','발트라','Valtra'),
+    # 2026-12-07: exact maker field pairs from audit 47687644152.
+    # https://www.deutz-fahr.com/en-eu/brand-history
+    # https://www.same-tractors.com/en-eu/history
+    # https://career.ktm.com/en/living-in-austria/
+    # https://press.piaggiogroup.com/en_EN/post/show/146743/the-history-of-aprilia.html
+    # https://www.komatsu.jp/en/aboutus/profile
+    # https://www.piaggiogroup.com/en/group/profile
+    # https://www.indianmotorcycle.com/en-us/about/
+    ("raw-2349869694bd2948","도이트스 - 파"): ("deutzfahr","DE","도이츠파","Deutz-Fahr","Deutz Fahr"),  # 325 source rows in audit
+    ("raw-ff3390557335ba88","세임"): ("same","IT","SAME","SAME"),  # 217 source rows in audit
+    ("raw-ea9f632950e37525","케이티엠"): ("ktm","AT","KTM","KTM"),  # 173 source rows in audit
+    ("raw-804f6561c659ceb3","에이피아르아이엘아이에이"): ("aprilia","IT","아프릴리아","Aprilia"),  # 111 source rows in audit
+    ("raw-7eceb604abc58ac8","코마트수"): ("komatsu","JP","고마쓰","Komatsu"),  # 95 source rows in audit
+    ("raw-adb4654a8477635e","모토 구트시"): ("motoguzzi","IT","모토구찌","Moto Guzzi"),  # 92 source rows in audit
+    ("raw-d3dc20aa0f3d4996","인디언"): ("indian","US","인디언 모터사이클","Indian Motorcycle","Indian"),  # 83 source rows in audit
 }
 _AV19_AUDITED_MAKER_PAIRS = {
     (key,_av14_key(label)):data[0]
@@ -5733,3 +5748,5 @@ for _brand,_rows in _AV19_KO_DISPLAY_ROWS.items():
         if _AV19_DISPLAY_SEARCH_ONLY.get(_key,_root)!=_root:
             continue
         _AV19_DISPLAY_SEARCH_ONLY[_key]=_root
+
+_AV_V9_IDENTITY_VERSION += '-verified-make-fields-r14'
