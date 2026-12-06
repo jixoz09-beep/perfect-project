@@ -193,6 +193,15 @@ class CalendarIntegrity(unittest.TestCase):
                 self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
         self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-mazda-r360-intro')),'출시·공개 기록')
         self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-toyota-sa')),'생산기간 근거')
+    def test_mercedes_historical_production_ranges(self):
+        for key,a,b in (("mercedes-625",1923,1924),("mercedes-104065",1923,1924),("mercedes-400-w836",1924,1929),("mercedes-630-w9456",1924,1929),("mercedes-stuttgart200-w02",1926,1933),("mercedes-1255-w03",1926,1927),("mercedes-320-w04",1927,1928),("mercedes-s-w9856",1927,1928),("mercedes-ss-w06",1928,1933),("mercedes-ssk-w06ii",1928,1932),("mercedes-stuttgart260-w11",1929,1933),("mercedes-770-w07",1930,1938),("mercedes-170-w15",1931,1936),("mercedes-130-w23",1934,1936),("mercedes-500k-w29",1934,1936),("mercedes-540k-w29",1936,1939),("mercedes-260d-w138",1936,1940),("mercedes-770-w150",1938,1943)):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+        ids={r['vehicle_id'] for r in apply_timeline([], '',1938)}
+        self.assertTrue({'AVTIMELINE-mercedes-770-w07','AVTIMELINE-mercedes-770-w150'}<=ids)
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
