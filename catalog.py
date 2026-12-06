@@ -5488,3 +5488,90 @@ for (_brand,_alias),(_root,_label,_body) in _AV19_CONFIG_LOOKUP.items():
     for _term in _maker_display_search_terms(_brand):
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
 _AV_V9_IDENTITY_VERSION += '-audited-configuration-r10'
+
+
+# V19.11: exact raw-name punctuation splits found in findings.tsv.
+# This list deliberately excludes generic engine-only names and cases in
+# which an unknown body or generation cannot safely be resolved.
+# The raw model field and all source evidence remain unchanged.
+_AV19_PUNCTUATION_FIXES = {
+    ('alpina','bmwalpib10v8s'): ('b10v8s','B10 V8 S',''),
+    ('astonmartin','v12vanquishs'): ('v12vanquishs','V12 뱅퀴시 S',''),
+    ('audi','rs6avantperf'): ('rs6perf','RS 6 Avant performance','wagon'),
+    ('bmw','745lexdrive'): ('745le','745Le',''),
+    ('cadillac','deville'): ('deville','드빌',''),
+    ('chevrolet','chevyvan10'): ('chevyvan10','Chevy Van 10','van'),
+    ('chevrolet','chevyvan10kampeerauto'): ('chevyvan10kampeerauto','Chevy Van 10 캠핑카','van'),
+    ('chevrolet','chevyvan20starcraft'): ('chevyvan20starcraft','Chevy Van 20 Starcraft','van'),
+    ('chevrolet','chevyvan30kampeerauto'): ('chevyvan30kampeerauto','Chevy Van 30 캠핑카','van'),
+    ('chevrolet','chevyvankampeerauto'): ('chevyvankampeerauto','Chevy Van 캠핑카','van'),
+    ('chevrolet','sportvankampeerauto'): ('sportvankampeerauto','Sportvan 캠핑카','van'),
+    ('chevrolet','sportvanu9'): ('sportvanu9','Sportvan U9','van'),
+    ('chevrolet','van1500'): ('van1500','Van 1500','van'),
+    ('citroen','2cv4'): ('2cv4','2CV 4',''),
+    ('citroen','2cv6club'): ('2cv6club','2CV 6 Club',''),
+    ('citroen','2cv6ct'): ('2cv6ct','2CV 6-CT',''),
+    ('citroen','2cv6special'): ('2cv6special','2CV 6 Special',''),
+    ('citroen','2cvcharleston'): ('2cvcharleston','2CV Charleston',''),
+    ('citroen','az4bl2cv4'): ('az4bl2cv4','2CV 4 (AZ 4 BL)',''),
+    ('citroen','az6bl2cv6'): ('az6bl2cv6','2CV 6 (AZ 6 BL)',''),
+    ('datsun','3dstationwagon100awle102330'): ('100awle102330','100A WLE 10/2330','wagon'),
+    ('fiat','ducato28idtd'): ('ducato','두카토',''),
+    ('ford','sierra20is'): ('sierra','시에라',''),
+    ('gmc','vandura2500kampeerauto'): ('vandura2500kampeerauto','Vandura 2500 캠핑카','van'),
+    ('hymer','van374sl'): ('van374sl','Van 374 SL','van'),
+    ('jaguar','xj6vandenplas'): ('xj6vandenplas','XJ6 Vanden Plas','sedan'),
+    ('knaus','ducato1428idtd230blmaatravellerc510285'): ('travellerc510285','Traveller C510/285',''),
+    ('lada','4dsedan1200l'): ('1200l','1200 L','sedan'),
+    ('mercedesbenz','e250bluetec4matic'): ('eclass','E클래스',''),
+    ('mercedesbenz','gl5004matic'): ('gl','GL',''),
+    ('mercedesbenz','gl5504matic'): ('gl','GL',''),
+    ('mercedesbenz','glk220cdi4matic'): ('glk','GLK',''),
+    ('mercedesbenz','maybach62s'): ('maybach62s','Maybach 62 S',''),
+    ('mercedesbenz','r3504matic'): ('rclass','R클래스',''),
+    ('mercedesbenz','s350bluetec4matic'): ('sclass','S클래스',''),
+    ('mercedesbenz','slrroadster722s'): ('slr722s','SLR 722 S','convertible'),
+    ('mitsubishi','l300cabchassis'): ('l300','L300','chassis'),
+    ('nissan','skyline2000gtel'): ('skylinegtel','스카이라인 2000GT-EL',''),
+    ('opel','kadett1200s'): ('kadett','카데트',''),
+    ('porsche','911c4s'): ('911c4s','911 Carrera 4S',''),
+    ('rover','3500vandenplas'): ('3500vandenplas','3500 Vanden Plas',''),
+    ('toyota','4dcorolla16dxliftbackae82lelmdsw2430'): ('corolla','코롤라','fastback'),
+    ('volkswagen','kubelwagen'): ('kubelwagen','퀴벨바겐',''),
+    ('volkswagen','tiguan20tsi4motion'): ('tiguan','티구안',''),
+    ('volkswagen','touran12bmt'): ('touran','투란',''),
+}
+
+def _av19_punctuation_fix(brand,raw):
+    name=str(raw or '')
+    # Some official model codes use a middle dot. Match the entire name
+    # first and only then try a structured name/specification head.
+    for value in (name,_AV_NAME_BREAK.split(name,maxsplit=1)[0]):
+        key=_av_v10_token(_av19_strip(value,brand))
+        hit=_AV19_PUNCTUATION_FIXES.get((brand,key))
+        if hit:return hit
+    return None
+
+_AV19_PRE_PUNCT_ID=_av_name_identity
+@functools.lru_cache(maxsize=16384)
+def _av_name_identity(brand,raw,ko,year):
+    root,body=_AV19_PRE_PUNCT_ID(brand,raw,ko,year)
+    hit=_av19_punctuation_fix(brand,raw)
+    if not hit:return root,body
+    target,_,explicit_body=hit
+    return target,explicit_body or body
+
+_AV19_PRE_PUNCT_LABEL=normalize_catalog_model
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    hit=_av19_punctuation_fix(brand,raw)
+    if hit and (not root or root==hit[0]):
+        return hit[1]
+    return _AV19_PRE_PUNCT_LABEL(brand,root,label,raw,maker)
+
+for (_brand,_alias),(_root,_label,_body) in _AV19_PUNCTUATION_FIXES.items():
+    # Do not change pre-existing general search aliases: they may also
+    # represent a wider family. This rule targets an exact source spelling.
+    _AV_V10_LABELS.setdefault((_brand,_root),_label)
+    for _term in _maker_display_search_terms(_brand):
+        _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
+_AV_V9_IDENTITY_VERSION += '-punctuation-audit-r11'
