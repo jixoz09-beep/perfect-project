@@ -274,6 +274,12 @@ class CalendarIntegrity(unittest.TestCase):
             for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','manufacture':'제작 확인','recorded':'차량 역사 기록'}[basis])
+    def test_early_french_american_records(self):
+        for key,a,b,country,basis in (("bollee-obeissante-1873",1873,1873,"FR","manufacture",),("bollee-mancelle-1878",1878,1878,"FR","manufacture",),("dedion-steam-tricycle-1883",1883,1883,"FR","recorded",),("serpollet-tricycle-1888",1888,1888,"FR","manufacture",),("panhard-early-1891",1891,1891,"FR","manufacture",),("bollee-visavis-1896",1896,1896,"FR","manufacture",),("leonbollee-tricycle-1896",1896,1896,"FR","manufacture",),("roper-steam-carriage-1863",1863,1863,"US","recorded",),("roper-steam-carriage-1865",1865,1865,"US","manufacture",),("duryea-motorcarriage-1893",1893,1893,"US","recorded",),("haynes-pioneer-1894",1894,1894,"US","manufacture",),("stanley-first-steamer-1897",1897,1897,"US","manufacture",),("benz-comfortable-1896",1896,1899,"DE","production",),("winton-touring-1900",1900,1900,"US","manufacture",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','recorded':'차량 역사 기록'}[basis])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
