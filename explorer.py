@@ -99,6 +99,11 @@ def show():
         st.session_state.annual_scope_initialized = True
     st.session_state.explorer_settings = {key: st.session_state[key] for key in DEFAULTS}
     catalog = _catalog_runtime(_catalog_deployment_revision())
+    import sys
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    import classic_research
+
 
     def research_browser(vehicle=None):
         _, manifest = catalog.research_manifest()
@@ -205,12 +210,16 @@ def show():
        with st.expander('사진 후보 · 검토 중'):
         _show_photo_candidate(candidate)
         st.caption('차종·세대·변경 모델·촬영 각도와 이용 조건을 확인 중인 후보입니다.')
+     try:
+      classic_rows=classic_research.matching(ROOT,record,catalog.country_name(record['origin_code']))
+     except (OSError,ValueError):classic_rows=[]
      with history_tab:
       history=detail.get('history_ko')
       if history:
        st.write(history)
        if detail.get('history_scope_ko'):st.caption(detail['history_scope_ko'])
       else:st.markdown('<div class="detail-pending">이 자동차의 역사 자료를 준비하고 있습니다.</div>',unsafe_allow_html=True)
+      classic_research.render_related(classic_rows,'history')
      with spec_tab:
       specs=detail.get('specifications',[])
       if detail.get('research_unsourced'):st.caption('원본 시트에 출처 링크가 없는 제원도 포함돼 있습니다.')
@@ -225,6 +234,7 @@ def show():
        if rows:st.dataframe(rows,hide_index=True,width='stretch')
       else:
        st.markdown('<div class="detail-pending">제원 자료를 준비하고 있습니다.</div>',unsafe_allow_html=True)
+      classic_research.render_related(classic_rows,'specs')
       if catalog.research_manifest()[1]:
        research_browser(record)
      if detail.get('sources'):
@@ -282,6 +292,9 @@ def show():
      with right:
       st.metric('검색 가능한 원자료',f"{m['records']:,}건")
       st.caption('차량 목록과 추가 명칭·역사 보완 자료 · 고유 차종 수와 다릅니다.')
+     if st.toggle('고전차 상세 조사 자료 찾아보기',key='classic_research_mode'):
+      classic_research.render_browser(ROOT)
+      st.stop()
      if catalog.research_manifest()[1] and st.toggle('1·2단계 조사 기록 찾아보기',key='research_mode'):
       research_browser()
       st.stop()
