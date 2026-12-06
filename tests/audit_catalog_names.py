@@ -32,6 +32,22 @@ def run(c, ic, output=Path("catalog-name-audit")):
     assert c._av19_strip('Bufori La Joya','bufori')=='La Joya'
     assert c._av19_strip('Fordson','ford')=='Fordson'
     print("Verified spec-head, camper and manufacturer display regressions passed",flush=True)
+    # Every exact bilingual mapping must resolve to a single identity without
+    # replacing another existing alias. Chassis/body/facelift remain separate.
+    for (brand,alias),root in c._AV19_EXACT_BILINGUAL.items():
+        assert c._AV_V10_ALIASES[(brand,alias)]==root,(brand,alias,root)
+    for brand,raw,ko,root in (
+        ('hyundai','Hyundai NEXO','현대 넥쏘','nexo'),
+        ('kia','Stinger AWD','기아 스팅어 AWD','stinger'),
+        ('daewoo','Daewoo Winstorm','대우 윈스톰','winstorm'),
+        ('daewoo','Daewoo Gentra','대우 젠트라','gentra'),
+        ('daewoo','Daewoo Tosca','대우 토스카','tosca'),
+        ('daewoo','Daewoo Statesman','대우 스테이츠맨','statesman'),
+    ):
+        assert c._av_name_identity(brand,raw,'',2006)[0]==c._av_name_identity(brand,ko,'',2006)[0]==root,(brand,raw,ko)
+    assert c._av_name_identity('honda','Civic del Sol','',1995)[0]!=c._av_name_identity('honda','Civic','',1995)[0]
+    assert c._av_name_identity('hyundai','IONIQ','',2022)[0]!=c._av_name_identity('hyundai','IONIQ 5','',2022)[0]
+    print("Audited exact bilingual family regressions passed",flush=True)
     counts = Counter()
     samples = defaultdict(list)
     maker_inventory = Counter()
