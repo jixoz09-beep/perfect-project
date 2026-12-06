@@ -103,6 +103,16 @@ class CalendarIntegrity(unittest.TestCase):
             self.assertIn('creativecommons.org',photo['license_url'])
             self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-'+key,'year':y+100}))
         self.assertIn('/3/38/',photo_for({'vehicle_id':'AVTIMELINE-lincoln-touring-1922','year':1922})['url'])
+    def test_bmw_303_body_specific_ranges(self):
+        for year,n in ((1932,0),(1933,5),(1934,4),(1935,0)):
+            self.assertEqual(len([r for r in apply_timeline([], 'BMW 303',year) if r.get('av_root')=='303']),n)
+        d=timeline_details('AVTIMELINE-bmw-303-convertible2')
+        self.assertTrue(any(x['label_ko']=='생산량' and x['value']=='27' for x in d['specifications']))
+        self.assertTrue(any(x['label_ko']=='판매가격' and x['value']=='4600' for x in d['specifications']))
+    def test_pv6502_family_range(self):
+        for y in range(1929,1934):
+            self.assertIn('AVTIMELINE-volvo-pv6502',{r['vehicle_id'] for r in apply_timeline([], '볼보',y)})
+        self.assertNotIn('AVTIMELINE-volvo-pv6502',{r['vehicle_id'] for r in apply_timeline([], '볼보',1934)})
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))

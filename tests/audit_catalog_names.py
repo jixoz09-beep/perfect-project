@@ -241,10 +241,18 @@ def run(c, ic, output=Path("catalog-name-audit")):
             counts["annual_years_scanned"] += 1
             if year%25==0 or year==max(years):
                 print("ANNUAL AUDIT",year,"cards",counts["annual_cards_scanned"],flush=True)
-        countries=sorted({country for counter in annual_country.values() for country in counter} - {"UNKNOWN"})
+        # Compare the source-year matrix against the strict calendar view.
+        # Raw year/registration records do not become confirmed production.
+        with c.connection() as db:
+            source_country_year={(str(country),int(year)):int(n) for country,year,n in db.execute(
+                "SELECT origin,year,COUNT(DISTINCT group_id) FROM av_idx.vehicle_keys "
+                "WHERE year IS NOT NULL AND origin IS NOT NULL GROUP BY origin,year")}
+        countries=sorted(({country for counter in annual_country.values() for country in counter} |
+                          {country for country,_ in source_country_year}) - {"UNKNOWN",""})
+
         with (output/'country_year_coverage.tsv').open('w',encoding='utf-8',newline='') as file:
             out=csv.writer(file,delimiter='\t')
-            out.writerow(('country','year','visible_cards','status'))
+            out.writerow(('country','year','visible_cards','source_year_groups','status'))
             for country in countries:
                 active=[y for y in sorted(years) if annual_country[y][country]]
                 for y in sorted(years):
@@ -253,7 +261,11 @@ def run(c, ic, output=Path("catalog-name-audit")):
                     if not n and active and active[0]<y<active[-1]:
                         status='interior_gap_review'
                         counts['country_year_interior_gap_candidates']+=1
-                    out.writerow((country,y,n,status))
+                    raw=source_country_year.get((country,y),0)
+                    if raw and not n:
+                        counts['source_year_only_cells']+=1
+                        if status=='no_verified_record':status='source_year_only_review'
+                    out.writerow((country,y,n,raw,status))
                     counts['country_year_cells_scanned']+=1
         print('COUNTRY YEAR COVERAGE',counts['country_year_cells_scanned'],counts['country_year_interior_gap_candidates'],flush=True)
         counts['latin_distinct_families_or_labels'] = len(latin_families)
