@@ -14,6 +14,8 @@
     complete = true;
     window.clearTimeout(timer);
     video.pause();
+    video.removeAttribute('src');
+    video.load();
     video.hidden = skip.hidden = manual.hidden = true;
     stage.dataset.avState = 'finished';
   }

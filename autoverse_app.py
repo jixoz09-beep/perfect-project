@@ -4,7 +4,8 @@ from base64 import b64decode
 from importlib.util import module_from_spec, spec_from_file_location
 from io import BytesIO
 from pathlib import Path
-from shutil import copyfile
+from shutil import copyfile, copyfileobj
+import os
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -83,21 +84,38 @@ def _uploaded_files(repo):
 @st.cache_resource(show_spinner=False, max_entries=1)
 def _load_package(repo_directory, revision):
     repo = Path(repo_directory)
-    workspace = TemporaryDirectory(prefix="autoverse-recovered-")
+    runtime = repo / ".autoverse-runtime"
+    try:
+        runtime.mkdir(parents=True, exist_ok=True)
+        workspace = TemporaryDirectory(prefix="autoverse-recovered-", dir=runtime)
+    except OSError:
+        workspace = TemporaryDirectory(prefix="autoverse-recovered-")
     stage = Path(workspace.name) / "autoverse_app"
     module_name = "_autoverse_restored_" + Path(workspace.name).name.rsplit("-", 1)[-1]
     try:
         for relative, source in _uploaded_files(repo).items():
             destination = stage / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
-            copyfile(source, destination)
+            # Keep large immutable media on the same filesystem without copying.
+            # Code and small mutable assets are always copied before path rewriting.
+            if destination.suffix.lower() in (".mp4", ".webp", ".zip", ".glb"):
+                try:
+                    os.link(source, destination)
+                except OSError:
+                    copyfile(source, destination)
+            else:
+                copyfile(source, destination)
 
         # Restore the packaged assets and direct-drive code.
         with ZipFile(BytesIO(b64decode(_SUPPLEMENT))) as archive:
             for relative in archive.namelist():
                 destination = stage / relative
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes(archive.read(relative))
+                # Do not overwrite an existing hard link to a checkout asset.
+                if destination.exists():
+                    destination.unlink()
+                with archive.open(relative) as src, destination.open("wb") as dst:
+                    copyfileobj(src, dst, 256 * 1024)
 
         # The three modules resolve repository data relative to their own files.
         # Point their data lookups at the checkout when staging in a temp folder.
@@ -111,6 +129,19 @@ def _load_package(repo_directory, revision):
                 content.replace(previous, f"Path({str(repo)!r})", 1),
                 encoding="utf-8",
             )
+
+        # The read-only photo candidate lookup must not be deserialized anew
+        # for every displayed card. Bound the expensive image/URL caches too.
+        photo_path = stage / "vehicle_photos.py"
+        photo_code = photo_path.read_text(encoding="utf-8")
+        for previous, replacement in (
+            ("@st.cache_data(show_spinner=False)\ndef _photo_candidate_index", "@st.cache_resource(show_spinner=False, max_entries=1)\ndef _photo_candidate_index"),
+            ("@st.cache_data(ttl=86400,show_spinner=False)", "@st.cache_data(ttl=86400,show_spinner=False,max_entries=64)"),
+            ("@st.cache_data(show_spinner=False)\ndef _av_photo_canvas", "@st.cache_data(show_spinner=False,max_entries=8)\ndef _av_photo_canvas"),
+            ("@st.cache_data(show_spinner=False)\ndef _bundled_photo", "@st.cache_data(show_spinner=False,max_entries=8)\ndef _bundled_photo"),
+        ):
+            photo_code = photo_code.replace(previous, replacement)
+        photo_path.write_text(photo_code, encoding="utf-8")
 
         spec = spec_from_file_location(
             module_name, stage / "__init__.py", submodule_search_locations=[str(stage)]

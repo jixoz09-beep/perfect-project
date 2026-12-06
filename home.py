@@ -2,7 +2,7 @@
 import streamlit as st
 
 from . import EXPLORE, FEATURE_1, FEATURE_2, WORKSHOP, navigate
-from .asset_files import data_url, text
+from .asset_files import text, opening_media_url
 
 POSTERS = ("first.webp", "final.webp", "first-tall.webp", "final-tall.webp")
 
@@ -10,14 +10,14 @@ POSTERS = ("first.webp", "final.webp", "first-tall.webp", "final-tall.webp")
 def _styles():
     css = text("opening/opening.css")
     for name in POSTERS:
-        css = css.replace(f"__{name}__", data_url("opening/" + name, "image/webp"))
+        css = css.replace(f"__{name}__", opening_media_url(name))
     return css
 
 
 def _player():
     html = text("opening/opening.html")
     for name in ("wide.mp4", "tall.mp4"):
-        html = html.replace(f"__{name}__", data_url("opening/" + name, "video/mp4"))
+        html = html.replace(f"__{name}__", opening_media_url(name))
     return html + "<script>\n" + text("opening/player.js") + "</script>"
 
 
