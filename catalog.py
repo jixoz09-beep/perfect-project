@@ -3570,7 +3570,11 @@ def _av_version(brand,root,raw,ko):
             number=_AV_ROMAN_GENERATIONS.get(number,number)
             gen=_AV_GENERATION_ALIASES.get((brand,root,number),'gen'+number)
         elif brand in {'bmw','mercedesbenz'}:
-            chassis=_AV_BUILD_GENERATION.search(names)
+            # BMW E/F/G chassis notation is not Mercedes-Benz nomenclature.
+            # Mercedes E63/G50/etc. may be powertrain or model codes, not
+            # a chassis generation. Only explicit W-series codes qualify here.
+            pattern=_AV_BUILD_GENERATION if brand=='bmw' else re.compile(r'(?<!\w)w\d{3}(?!\w)')
+            chassis=pattern.search(names)
             gen=chassis.group() if chassis else ''
     facelift=_AV_FACELIFT_NUMBER.search(names)
     stage=('fl'+next(n for n in facelift.groups() if n)) if facelift else _av_facelift(raw,ko)
@@ -5750,3 +5754,5 @@ for _brand,_rows in _AV19_KO_DISPLAY_ROWS.items():
         _AV19_DISPLAY_SEARCH_ONLY[_key]=_root
 
 _AV_V9_IDENTITY_VERSION += '-verified-make-fields-r14'
+
+_AV_V9_IDENTITY_VERSION += '-brand-specific-chassis-r15'
