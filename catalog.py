@@ -5321,6 +5321,33 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ("raw-7eceb604abc58ac8","코마트수"): ("komatsu","JP","고마쓰","Komatsu"),  # 95 source rows in audit
     ("raw-adb4654a8477635e","모토 구트시"): ("motoguzzi","IT","모토구찌","Moto Guzzi"),  # 92 source rows in audit
     ("raw-d3dc20aa0f3d4996","인디언"): ("indian","US","인디언 모터사이클","Indian Motorcycle","Indian"),  # 83 source rows in audit
+    # Exact source fields, audited against maker inventory 47690226289.
+    # https://media.cnh.com/ASIA-PACIFIC-English/new-holland-agriculture/nha-history/new-holland-agriculture-history/s/8932d30e-801c-450e-9009-5d6e4a553e54
+    ("raw-f88f96e60f4d36ac","누 하런드"): ("newholland","US","뉴홀랜드","New Holland"),  # 382 previously unresolved records
+    # https://www.leylandtrucksltd.co.uk/en-gb/about-leyland-trucks/leyland-history
+    ("raw-6e1734ea5894f7e5","레이런드"): ("leyland","GB","레이랜드","Leyland"),  # 292 previously unresolved records
+    # https://archiviostorico.sdfgroup.com/en/further-information/brands/hurlimann/
+    ("raw-81ab77cbca50f75e","에이치유이아르엘아이엠에이엔엔"): ("hurlimann","CH","휠리만","Hürlimann"),  # 225 previously unresolved records
+    # https://digital.library.mcgill.ca/hrcorpreports/search/detail.php?ID=347&company=Massey-Harris-Ferguson+Ltd.
+    ("raw-56dcf87ad629c918","매시 - 퍼거선"): ("masseyferguson","CA","매시 퍼거슨","Massey Ferguson"),  # 205 previously unresolved records
+    # https://collection.sciencemuseumgroup.org.uk/objects/co409858/the-history-of-commer-1905-1963
+    ("raw-97768dad21178c9b","씨오엠엠이아르"): ("commer","GB","코머","Commer"),  # 174 previously unresolved records
+    # https://wackerneusongroup.com/en/group/history
+    ("raw-97e4c3ff963ffc34","애커 엔이유에스오엔"): ("wackerneuson","DE","바커 노이슨","Wacker Neuson"),  # 114 previously unresolved records
+    # https://erfhistoricvehicles.co.uk/history/
+    ("raw-95d33a0cd46e8991","이아르에프"): ("erf","GB","ERF","ERF"),  # 106 previously unresolved records
+    # https://www.lindner-traktoren.at/en/lindner/history
+    ("raw-d186c06fbb85f871","린드너"): ("lindner","AT","린드너","Lindner"),  # 85 previously unresolved records
+    # https://www.iseki.co.jp/global/english/company/profile/
+    ("raw-5d8ae2e07297bb1d","아이에스이케이아이"): ("iseki","JP","이세키","ISEKI"),  # 79 previously unresolved records
+    # https://www.arcticcat.com/about-arctic-cat
+    ("raw-0242d83db5ee4786","아르크티크 캐트"): ("arcticcat","US","아틱 캣","Arctic Cat"),  # 78 previously unresolved records
+    # https://www.derbi.com/en_EN/
+    ("raw-f1243cc0ffd9c40b","디이아르비아이"): ("derbi","ES","데르비","Derbi"),  # 62 previously unresolved records
+    # https://desoto.org/desoto-history/
+    ("raw-53d111324db846b8","디이 소토"): ("desoto","US","드소토","DeSoto"),  # 57 previously unresolved records
+    # https://ksr-group.com/brand/malaguti/
+    ("raw-fc7518154cbbaa8d","엠에이엘에이지유티아이"): ("malaguti","IT","말라구티","Malaguti"),  # 51 previously unresolved records
 }
 _AV19_AUDITED_MAKER_PAIRS = {
     (key,_av14_key(label)):data[0]
@@ -5756,3 +5783,5 @@ for _brand,_rows in _AV19_KO_DISPLAY_ROWS.items():
 _AV_V9_IDENTITY_VERSION += '-verified-make-fields-r14'
 
 _AV_V9_IDENTITY_VERSION += '-brand-specific-chassis-r15'
+
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r16'
