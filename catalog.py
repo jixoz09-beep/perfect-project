@@ -4593,7 +4593,7 @@ _AV19_BRAND_KEYS = {
     '메르세데스벤츠':'mercedesbenz', '벤츠':'mercedesbenz', 'mercedesbenzag':'mercedesbenz',
     '현대자동차':'hyundai', '현대':'hyundai', 'hyundaimotorcompany':'hyundai',
     '기아자동차':'kia', '기아':'kia', 'kiacorporation':'kia',
-    '쉐보레':'chevrolet', '쉐vrolet':'chevrolet', '시보레':'chevrolet',
+    '쉐보레':'chevrolet', '시보레':'chevrolet',
     '도요타':'toyota', '토요타':'toyota', '토요타자동차':'toyota',
     '닛산':'nissan', '혼다':'honda', '아우디':'audi', '포르쉐':'porsche',
     '마쓰다':'mazda', '마즈다':'mazda', '마쯔다':'mazda',
@@ -4613,7 +4613,8 @@ _AV19_PREV_BRAND = _av_canonical_brand_year
 
 def _av_canonical_brand_year(maker, raw, ko, year):
     key = _av_v10_token(maker)
-    return _AV19_PREV_BRAND(_AV19_BRAND_KEYS.get(key, maker), raw, ko, year)
+    canonical = _AV19_PREV_BRAND(_AV19_BRAND_KEYS.get(key, maker), raw, ko, year)
+    return canonical or key or 'unidentified'
 
 # Register bilingual names only if the existing catalogue has no conflicting
 # family mapping. Keep already-established family roots and historical aliases.
@@ -4621,9 +4622,14 @@ _AV19_LABELS = {}
 for _brand, _models in _AV19_NAMES.items():
     for _root, _label in _models.items():
         _canonical = _AV_V10_ALIASES.get((_brand, _av_v10_token(_root)), _root)
+        # Never let an alternate market name replace an existing family label.
+        if _canonical != _root:
+            continue
         _translated = _av_v10_token(_label)
         _collision = _AV_V10_ALIASES.get((_brand, _translated))
         if _collision not in (None, _canonical):
+            continue
+        if (_brand, _canonical) in _AV_V10_LABELS:
             continue
         _AV19_LABELS[(_brand, _canonical)] = _label
         _AV_V10_ALIASES.setdefault((_brand, _av_v10_token(_root)), _canonical)
@@ -4634,6 +4640,7 @@ for _brand, _models in _AV19_NAMES.items():
 
 _AV19_OLD_STRIP = _av_global_strip_maker
 
+@functools.lru_cache(maxsize=4096)
 def _av19_prefixes(brand, display=''):
     values = {
         brand, display, _AV_MAKER_NAMES.get(brand, ''),
@@ -4646,19 +4653,24 @@ def _av19_prefixes(brand, display=''):
     return sorted((str(v).strip() for v in values if v and len(str(v).strip()) >= 2),
                   key=lambda v: (-len(v), v.casefold()))
 
+@functools.lru_cache(maxsize=4096)
+def _av19_prefix_patterns(brand, display=''):
+    return tuple(
+        re.compile(r'(?i)^' + r'[\s\-]*'.join(re.escape(p) for p in re.split(r'[\s\-]+', prefix))
+                   + r'[\s:·/|_\-–—]+')
+        for prefix in _av19_prefixes(brand, display)
+    )
+
 def _av19_strip(text, brand, display=''):
     value = str(text or '').strip()
-    if brand in ('', 'unidentified') or not value:
+    if brand in (None, '', 'unidentified') or not value:
         return value
     # Repeated leading marque names only. No substring removal and no suffix
     # stripping, which would corrupt genuine historical/model names.
     for _ in range(8):
         before = value
-        for prefix in _av19_prefixes(brand, display):
-            # Permit differing spacing and hyphenation in the marque itself.
-            parts = re.split(r'[\s\-]+', prefix)
-            pattern = r'(?i)^' + r'[\s\-]*'.join(re.escape(p) for p in parts)
-            match = re.match(pattern + r'[\s:·/|_\-–—]+', value)
+        for pattern in _av19_prefix_patterns(brand, display):
+            match = pattern.match(value)
             if match and value[match.end():].strip():
                 value = value[match.end():].strip()
                 break
@@ -4688,13 +4700,15 @@ def normalize_catalog_model(brand, root, label, raw='', maker=''):
     clean = _av19_strip(label, brand, maker)
     original = _av19_strip(raw, brand, maker)
     key = _AV_V10_ALIASES.get((brand, _av_v10_token(root)), root)
+    if brand == 'mazda' and key in ('2', '3', '6'):
+        key = 'mazda' + key
     # Full-name matching only when no trustworthy root was provided.
     if not key:
         key = _AV_V10_ALIASES.get((brand, _av_v10_token(original or clean)), '')
     preferred = _AV19_LABELS.get((brand, key))
     # Do not discard an explicit non-trim variant name or a concept designation.
     # Existing card identities carry body/generation/facelift separately.
-    if preferred and not _AV_GUARDED_NAME.search(clean or original):
+    if preferred and not _AV_GUARDED_NAME.search(' '.join((clean, original))):
         return preferred
     return clean or original or str(label or raw or root or '모델명 미확인')
 
@@ -4719,4 +4733,7 @@ for _brand in _AV_DISPLAY_BRANDS:
         _AV_PRESENTATION_BRAND_QUERY.setdefault(_term, set()).add(_brand)
 for _term, _brand in _AV19_BRAND_KEYS.items():
     _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_term), set()).add(_brand)
-_AV_V9_IDENTITY_VERSION = 'v19-exact-korean-names-and-marque-prefixes-20261207'
+_AV_V9_IDENTITY_VERSION = 'v19-exact-korean-names-and-marque-prefixes-20261207-r2'
+# Mazda's numbered nameplates must retain the same identity after stripping the marque.
+for _number in ('2', '3', '6'):
+    _AV_V10_ALIASES.setdefault(('mazda', _number), 'mazda'+_number)
