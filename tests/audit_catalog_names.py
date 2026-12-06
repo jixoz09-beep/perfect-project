@@ -5,6 +5,8 @@ import re
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
+import classic_research as cr
+import research_catalog as rc
 
 UNKNOWN = {"", None, "unverified", "unknown"}
 CODE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 .+\-/()]*$")
@@ -14,6 +16,8 @@ def run(c, ic, output=Path("catalog-name-audit")):
     output.mkdir(exist_ok=True)
     counts = Counter()
     samples = defaultdict(list)
+    maker_inventory = Counter()
+    latin_families = set()
     with (output / "findings.tsv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, delimiter="\t")
         writer.writerow(("check", "scope", "country", "maker_key", "maker_label", "model_label", "raw_model",
@@ -68,6 +72,7 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 if canonical != brand:
                     emit("noncanonical_maker_key",scope,row,canonical)
                 if check_english and re.search("[A-Za-z]",name) and not re.search("[가-힣]",name):
+                    latin_families.add((brand,row.get('av_root'),name))
                     counts["latin_display_cards"] += 1
                     if NUMBERED.fullmatch(name.strip()):
                         counts["latin_code_like_cards"] += 1
@@ -75,9 +80,9 @@ def run(c, ic, output=Path("catalog-name-audit")):
                         # A Latin model name can be intentional; never auto-transliterate.
                         emit("latin_name_review",scope,row,"Korean usage requires independent evidence")
                 if brand != "unidentified" and token(name):
-                    by_label[label_key(row)].append(row)
+                    by_label[(row.get('year'),*label_key(row)) if scope=='sales_all' else label_key(row)].append(row)
                 if brand != "unidentified" and row.get("av_root"):
-                    by_identity[identity(row)].append(row)
+                    by_identity[(row.get('year'),*identity(row)) if scope=='sales_all' else identity(row)].append(row)
             for key, brands in by_maker.items():
                 if len(brands)>1:
                     emit("maker_label_collision",scope,{"origin_code":key[0],"maker_ko":key[1],"year":year},
@@ -124,6 +129,7 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 counts["source_rows_scanned"] += 1
                 row = dict(vehicle_id=vid,year=year,raw_model=raw,model_ko=ko,maker_key=brand,maker_ko=source_label,
                            origin_code=country,av_root=root,av_body=body,kept_gen=gen,kept_face=face,av_group=gid)
+                maker_inventory[(source_maker,source_label,brand,country)] += 1
                 if not gid or not root:
                     emit("missing_source_identity","source",row)
                 if not raw and not ko:
@@ -161,9 +167,29 @@ def run(c, ic, output=Path("catalog-name-audit")):
         counts["sale_evidence_rows"] = len(c._SALE_DATA["records"])
         ic._build()
         counts["historical_source_rows"] = len(ic.rows)
+        history_keys = defaultdict(set)
         for row in ic.rows:
-            # Check every historical source record, including support-only rows.
             counts["historical_source_rows_scanned"] += 1
+            if not rc.is_vehicle(row):
+                counts['historical_support_rows'] += 1
+                continue
+            raw = rc.value(row,cr.NAME)
+            ko = rc.value(row,cr.NAME_KO)
+            maker = rc.value(row,cr.MAKER)
+            year = cr.year_num(row.get(cr.YEAR))
+            brand = c._av_canonical_brand_year(maker,raw,ko,year) if maker else 'unidentified'
+            country = rc.COUNTRIES.get(rc.value(row,cr.COUNTRY),'UNKNOWN')
+            audit_row = dict(vehicle_id=row.get(cr.ID),maker_key=brand,maker_ko=maker,origin_code=country,year=year,raw_model=raw,model_ko=ko)
+            if not maker or brand=='unidentified':
+                emit('historical_unresolved_maker','history_source',audit_row)
+            if not raw and not ko:
+                emit('missing_source_model','history_source',audit_row)
+            key = token(cleaned(brand,raw or ko,maker))
+            if key and brand!='unidentified':
+                history_keys[(country,brand,year,key)].add(row.get(cr.ID))
+        for (country,brand,year,key), ids in history_keys.items():
+            if len(ids)>1:
+                emit('historical_same_name_source_review','history_source',dict(origin_code=country,maker_key=brand,year=year,av_root=key),json.dumps(sorted(ids),ensure_ascii=False))
         scan_cards([card for card, years in ic._cards.values()],"history_all")
         # Every annual view, including history-only years and records in the
         # future that the checked-in source explicitly contains.
@@ -179,6 +205,13 @@ def run(c, ic, output=Path("catalog-name-audit")):
             counts["annual_years_scanned"] += 1
             if year%25==0 or year==max(years):
                 print("ANNUAL AUDIT",year,"cards",counts["annual_cards_scanned"],flush=True)
+        counts['latin_distinct_families_or_labels'] = len(latin_families)
+        counts['source_maker_label_key_combinations'] = len(maker_inventory)
+        with (output/'makers.tsv').open('w',encoding='utf-8',newline='') as file:
+            out=csv.writer(file,delimiter='\t');out.writerow(('source_maker_key','source_maker_label','resolved_brand_key','origin','source_rows'))
+            for fields,n in sorted(maker_inventory.items(),key=lambda item:(str(item[0]),item[1])):out.writerow((*fields,n))
+        with (output/'latin_families.tsv').open('w',encoding='utf-8',newline='') as file:
+            out=csv.writer(file,delimiter='\t');out.writerow(('brand','root','display_name'));out.writerows(sorted(latin_families,key=str))
         assert counts["repeated_vehicle_id"] == 0
         print("EXHAUSTIVE AUDIT SUMMARY",json.dumps(dict(counts),ensure_ascii=False),flush=True)
         for kind, rows in samples.items():
