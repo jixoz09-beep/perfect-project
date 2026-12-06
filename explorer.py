@@ -102,7 +102,7 @@ def show():
     import sys
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    import classic_research
+    from research_catalog import integrate
 
 
     def research_browser(vehicle=None):
@@ -196,30 +196,27 @@ def show():
          st.link_button('판매 원자료 보기',url)
      if detail.get('origin_note_ko'):st.caption(detail['origin_note_ko'])
      if detail.get('linked_original_count',0)>1:st.caption(f"원자료 {detail['linked_original_count']:,}건의 제원을 연결한 차량입니다.")
+     if record.get('research_provisional'):st.caption('출처가 있는 차량 기록 · 세부 형식 및 중복 여부 검토 중')
      photo_tab,history_tab,spec_tab=st.tabs(['사진','역사','제원'])
      with photo_tab:
       photos=detail.get('photos',[])
       locations=[(catalog.photo_location(p),p.get('caption_ko','')) for p in photos if isinstance(p,dict)]
       locations=[p for p in locations if p[0]]
-      chosen_photo=_card_photo(record)
+      chosen_photo=None if record.get('research_provisional') else _card_photo(record)
       if chosen_photo:st.image(chosen_photo,width='stretch')
       else:
        if not locations:st.markdown('<div class="detail-pending">자동차 사진을 준비하고 있습니다.</div>',unsafe_allow_html=True)
        for location,caption in locations:st.image(location,caption=caption or None,width='stretch')
-      for candidate in ([] if chosen_photo else _photo_candidates_for(record) if not record.get('scope') else []):
+      for candidate in ([] if chosen_photo or record.get('research_provisional') else _photo_candidates_for(record) if not record.get('scope') else []):
        with st.expander('사진 후보 · 검토 중'):
         _show_photo_candidate(candidate)
         st.caption('차종·세대·변경 모델·촬영 각도와 이용 조건을 확인 중인 후보입니다.')
-     try:
-      classic_rows=classic_research.matching(ROOT,record,catalog.country_name(record['origin_code']))
-     except (OSError,ValueError):classic_rows=[]
      with history_tab:
       history=detail.get('history_ko')
       if history:
        st.write(history)
        if detail.get('history_scope_ko'):st.caption(detail['history_scope_ko'])
       else:st.markdown('<div class="detail-pending">이 자동차의 역사 자료를 준비하고 있습니다.</div>',unsafe_allow_html=True)
-      classic_research.render_related(classic_rows,'history')
      with spec_tab:
       specs=detail.get('specifications',[])
       if detail.get('research_unsourced'):st.caption('원본 시트에 출처 링크가 없는 제원도 포함돼 있습니다.')
@@ -234,8 +231,7 @@ def show():
        if rows:st.dataframe(rows,hide_index=True,width='stretch')
       else:
        st.markdown('<div class="detail-pending">제원 자료를 준비하고 있습니다.</div>',unsafe_allow_html=True)
-      classic_research.render_related(classic_rows,'specs')
-      if catalog.research_manifest()[1]:
+      if catalog.research_manifest()[1] and not record.get('research_provisional'):
        research_browser(record)
      if detail.get('sources'):
       with st.expander('자료 출처'):
@@ -277,6 +273,7 @@ def show():
      st.stop()
 
     try:
+     catalog=integrate(catalog,ROOT)
      m=(catalog._base_manifest() if st.session_state.year_scope in ('판매 확인 연도','판매 확인 전체 연도','제조사 출시 기록') else catalog.manifest());years=sorted({int(y) for y in m['year_counts'] if y!='unknown'} | catalog.sales_years())
      if st.session_state.selected_vehicle:
       for name in ('query','map_year','year_scope','strict_model','country_choice','maker_choice','all_country_labels'):
@@ -292,13 +289,6 @@ def show():
      with right:
       st.metric('검색 가능한 원자료',f"{m['records']:,}건")
       st.caption('차량 목록과 추가 명칭·역사 보완 자료 · 고유 차종 수와 다릅니다.')
-     try:
-      classic_total=len(classic_research.load(ROOT)[0])
-     except (OSError,ValueError):classic_total=0
-     st.caption(f'고전차 조사 보완 자료 {classic_total:,}건 · 기존 차량 수와 별도 집계')
-     if st.toggle('고전차 상세 조사 자료 찾아보기',key='classic_research_mode'):
-      classic_research.render_browser(ROOT)
-      st.stop()
      if catalog.research_manifest()[1] and st.toggle('1·2단계 조사 기록 찾아보기',key='research_mode'):
       research_browser()
       st.stop()
@@ -365,10 +355,6 @@ def show():
      else:
       result=catalog.search(query,search_year,countries,st.session_state.maker_choice,strict,unknown,st.session_state.page_number)
      st.markdown('<div class="result-summary">'+f"중복 통합 차량 <b>{result['total']:,}대</b> · {result['page']}/{result['pages']}페이지"+'</div>',unsafe_allow_html=True)
-     if not sale_scope and not strict:
-      classic_research.render_filtered(ROOT,query,search_year,unknown,
-       None if countries is None else [catalog.country_name(code) for code in countries],
-       (st.session_state.maker_choice,names.get(st.session_state.maker_choice,'')) if st.session_state.maker_choice else ())
      if sale_scope:
       with st.expander('판매 자료 집계'):
        st.table([catalog.sales_totals()])
@@ -395,8 +381,8 @@ def show():
          try:
           extra=catalog.load_details(record['vehicle_id']);photos=extra.get('photos',[]);thumbnail=catalog.photo_location(photos[0]) if photos and isinstance(photos[0],dict) else None
          except (ValueError,OSError,json.JSONDecodeError):thumbnail=None
-         candidates=_photo_candidates_for(record) if not thumbnail and not record.get('scope') else []
-         chosen_photo=_card_photo(record)
+         candidates=_photo_candidates_for(record) if not thumbnail and not record.get('scope') and not record.get('research_provisional') else []
+         chosen_photo=None if record.get('research_provisional') else _card_photo(record)
          if chosen_photo:st.image(chosen_photo,width='stretch')
          elif thumbnail:st.image(thumbnail,width='stretch')
          elif candidates:
