@@ -203,7 +203,7 @@ class CalendarIntegrity(unittest.TestCase):
         ids={r['vehicle_id'] for r in apply_timeline([], '',1938)}
         self.assertTrue({'AVTIMELINE-mercedes-770-w07','AVTIMELINE-mercedes-770-w150'}<=ids)
     def test_polish_czech_historical_records(self):
-        for key,a,b,country in (("fso-warszawa-family",1951,1973,"PL",),("fso-syrena-family",1957,1972,"PL",),("fso-125p-family",1967,1991,"PL",),("fso-polonez-family",1978,2002,"PL",),("lk-voiturette-a",1905,1907,"CZ",),("lk-s-intro",1911,1911,"CZ",),("skoda-110-family",1925,1929,"CZ",),("skoda-422-family",1930,1932,"CZ",),("skoda-420-intro",1933,1933,"CZ",),("skoda-superb640-family",1935,1936,"CZ",),):
+        for key,a,b,country in (("fso-warszawa-family",1951,1973,"PL",),("fso-syrena-family",1957,1972,"PL",),("fso-125p-family",1967,1991,"PL",),("fso-polonez-family",1978,2002,"PL",),("lk-voiturette-a",1905,1907,"CZ",),("lk-s-intro",1911,1924,"CZ",),("skoda-110-family",1925,1929,"CZ",),("skoda-422-family",1930,1932,"CZ",),("skoda-420-intro",1933,1933,"CZ",),("skoda-superb640-family",1935,1936,"CZ",),):
             vid='AVTIMELINE-'+key
             for y in range(a,b+1):
                 self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
