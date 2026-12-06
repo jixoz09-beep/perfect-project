@@ -4803,3 +4803,82 @@ def conditions(query='', year=None, countries=None, maker=None, strict_model=Fal
     brand, root = next(iter(matches))
     where, values = _AV19_PREV_CONDITIONS('', year, countries, maker, strict_model, unknown_year)
     return where + (' AND ' if where else ' WHERE ') + 'k.brand=? AND k.root=?', [*values, brand, root]
+
+
+# Production hosting: use the exact, prebuilt SQLite files instead of running
+# the whole-catalog identity reconciliation inside the Streamlit process.
+# The build worker uses the same source code and the same checked-in data.
+_LOCAL_DATABASE_PATH=database_path
+_LOCAL_DISPLAY_INDEX=_av_index_path_v4
+_PUBLIC_BUILD_REPO='jixoz09-beep/perfect-project'
+
+def _prebuilt_tag():
+    digest=hashlib.sha256()
+    for path in (ROOT/'catalog.py',ROOT/'autoverse_records_manifest.json',
+                 DATA/'catalog_manifest.json',_REFS/'maker_evidence.zlib',
+                 _REFS/'sale_evidence.zlib'):
+        digest.update(path.name.encode())
+        with path.open('rb') as f:
+            digest.update(hashlib.file_digest(f,'sha256').digest())
+    return 'catalog-db-'+digest.hexdigest()[:24]
+
+def _use_prebuilt():
+    return os.environ.get('AUTOVERSE_BUILD_LOCAL')!='1' and (ROOT/'autoverse_records_manifest.json').is_file()
+
+@_build_once
+def _prebuilt_manifest():
+    import urllib.request
+    tag=_prebuilt_tag()
+    url='https://github.com/'+_PUBLIC_BUILD_REPO+'/releases/download/'+tag+'/build-manifest.json'
+    try:
+        request=urllib.request.Request(url,headers={'User-Agent':'AUTOVERSE-catalog/1'})
+        with urllib.request.urlopen(request,timeout=15) as response:
+            payload=response.read(65537)
+        if len(payload)>65536:raise ValueError('manifest too large')
+        info=json.loads(payload)
+        if info.get('tag')!=tag:raise ValueError('wrong catalog revision')
+        return info
+    except (OSError,ValueError) as e:
+        raise ValueError('이 버전의 경량 검색 DB가 아직 준비되지 않았거나 내려받을 수 없습니다. 원본 자료는 보존되어 있습니다.') from e
+
+def _prebuilt_sqlite(kind):
+    import urllib.request
+    info=_prebuilt_manifest()
+    entry=info['files'][kind]
+    filename=kind+'.sqlite.gz'
+    expected=entry['sha256']
+    size=entry['bytes']
+    if not re.fullmatch('[0-9a-f]{64}',expected) or not isinstance(size,int) or not 0<size<8*1024**3:
+        raise ValueError('검색 DB 배포 명세가 올바르지 않습니다.')
+    dest=_database_cache_dir()/('prebuilt-'+kind+'-'+expected+'.sqlite')
+    if dest.is_file() and dest.stat().st_size==size:return dest
+    url='https://github.com/'+_PUBLIC_BUILD_REPO+'/releases/download/'+info['tag']+'/'+filename
+    with tempfile.TemporaryDirectory(prefix='av-prebuilt-',dir=dest.parent) as tmp:
+        output=Path(tmp)/'db.sqlite'
+        digest=hashlib.sha256();written=0
+        try:
+            request=urllib.request.Request(url,headers={'User-Agent':'AUTOVERSE-catalog/1'})
+            with urllib.request.urlopen(request,timeout=60) as response,gzip.GzipFile(fileobj=response) as stream,output.open('wb') as out:
+                while block:=stream.read(256*1024):
+                    written+=len(block)
+                    if written>size:raise ValueError('검색 DB 크기 초과')
+                    digest.update(block);out.write(block)
+            if written!=size or digest.hexdigest()!=expected:raise ValueError('검색 DB 무결성 불일치')
+            with sqlite3.connect(output.as_uri()+'?mode=ro&immutable=1',uri=True) as db:
+                table='vehicles' if kind=='catalog' else 'vehicle_keys'
+                if not db.execute('SELECT 1 FROM '+table+' LIMIT 1').fetchone():
+                    raise ValueError('검색 DB가 비어 있습니다.')
+            os.replace(output,dest)
+        except OSError as e:
+            raise ValueError('경량 검색 DB 다운로드에 실패했습니다. 원본 자료는 변경되지 않았습니다.') from e
+    return dest
+
+@_build_once
+def database_path():
+    if _use_prebuilt():return _prebuilt_sqlite('catalog')
+    return _LOCAL_DATABASE_PATH()
+
+@_build_once
+def _av_index_path_v4():
+    if _use_prebuilt():return _prebuilt_sqlite('index')
+    return _LOCAL_DISPLAY_INDEX()

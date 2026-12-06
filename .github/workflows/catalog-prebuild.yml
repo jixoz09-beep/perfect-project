@@ -1,0 +1,67 @@
+name: Build low-memory catalog database
+on:
+  push:
+    paths:
+      - 'catalog.py'
+      - 'autoverse_records_manifest.json'
+      - 'autoverse_records.sqlite.xz'
+      - 'maker_evidence.zlib'
+      - 'sale_evidence.zlib'
+      - '**/catalog_manifest.json'
+      - '**/catalog.sqlite.gz.part*'
+      - '.github/workflows/catalog-prebuild.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      AUTOVERSE_BUILD_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify SQLite assets
+        run: |
+          mkdir -p .build_stage/catalog_data .catalog_release
+          cp catalog.py .build_stage/catalog.py
+          cp maker_evidence.zlib sale_evidence.zlib .build_stage/catalog_data/
+          python - <<'PY'
+          import importlib.util, sqlite3, gzip, hashlib, shutil, json, resource
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location('av_build',Path('.build_stage/catalog.py'))
+          c=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(c)
+          catalog=c.database_path()
+          index=c._av_index_path_v4()
+          with c.connection() as db:
+              total=db.execute('SELECT COUNT(*) FROM vehicles').fetchone()[0]
+              indexed,missing=db.execute("SELECT COUNT(*),SUM(group_id IS NULL OR root='') FROM av_idx.vehicle_keys").fetchone()
+              assert total==indexed and total>0 and not missing, (total,indexed,missing)
+          manifest={'tag':c._prebuilt_tag(),'records':total,'files':{}}
+          for kind,path in (('catalog',catalog),('index',index)):
+              with sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True) as db:
+                  assert db.execute('PRAGMA quick_check').fetchone()[0]=='ok'
+              with path.open('rb') as f:
+                  digest=hashlib.file_digest(f,'sha256').hexdigest()
+              manifest['files'][kind]={'bytes':path.stat().st_size,'sha256':digest}
+              with path.open('rb') as src,gzip.open(Path('.catalog_release')/(kind+'.sqlite.gz'),'wb',compresslevel=5) as dst:
+                  shutil.copyfileobj(src,dst,1024*1024)
+          Path('.catalog_release/build-manifest.json').write_text(json.dumps(manifest))
+          Path('.catalog_release/tag.txt').write_text(manifest['tag'])
+          print(manifest)
+          print('Peak RSS KiB:',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+          PY
+      - name: Publish exact revision assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(cat .catalog_release/tag.txt)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" .catalog_release/catalog.sqlite.gz .catalog_release/index.sqlite.gz .catalog_release/build-manifest.json --clobber
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "AUTOVERSE catalog runtime $tag" --notes "Generated SQLite assets from the public repository data and exact catalog code revision." --prerelease --latest=false .catalog_release/catalog.sqlite.gz .catalog_release/index.sqlite.gz .catalog_release/build-manifest.json
+          fi
