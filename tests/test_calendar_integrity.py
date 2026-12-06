@@ -86,6 +86,23 @@ class CalendarIntegrity(unittest.TestCase):
             self.assertTrue(photo['license_url'].startswith('https://creativecommons.org/'))
             self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-'+name,'year':y+100}))
         self.assertIsNone(photo_for({'vehicle_id':'other','year':1922,'maker_key':'ford','av_root':'modelt','av_body':'coupe'}))
+    def test_volvo_exact_ranges(self):
+        for key,a,b in [('ov4',1927,1929),('pv4',1927,1929),('pv36',1935,1938),('pv444',1946,1958),('pv544',1958,1965),('pv60',1946,1950)]:
+            vid='AVTIMELINE-volvo-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+        self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-detroit-model90-1922')),'제작 확인')
+        self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-renault-kj-intro')),'출시·공개 기록')
+        self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-lincoln-touring-1922')),'차량 역사 기록')
+    def test_additional_photo_attribution(self):
+        for key,y in [('lincoln-touring-1922',1922),('peugeot-201',1930),('peugeot-203',1950),('volvo-pv36',1935),('volvo-pv60',1946),('volvo-ov4',1927)]:
+            photo=photo_for({'vehicle_id':'AVTIMELINE-'+key,'year':y})
+            self.assertTrue(photo and photo['source_page'].startswith('https://commons.wikimedia.org/wiki/File:'))
+            self.assertIn('creativecommons.org',photo['license_url'])
+            self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-'+key,'year':y+100}))
+        self.assertIn('/3/38/',photo_for({'vehicle_id':'AVTIMELINE-lincoln-touring-1922','year':1922})['url'])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))

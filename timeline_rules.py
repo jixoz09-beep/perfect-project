@@ -181,8 +181,10 @@ def calendar_basis(record):
         return '판매 확인'
     if record.get('scope')=='release':
         return '출시 확인'
-    if record.get('verified_timeline') or record.get('period_extension'):
-        return '생산·판매기간 근거'
+    if record.get('verified_timeline'):
+        return {'manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록','production':'생산기간 근거'}.get(record.get('year_kind'),'연도 근거')
+    if record.get('period_extension'):
+        return '생산·판매·제작 근거'
     kind=str(record.get('year_kind') or '')
     label=str(record.get('year_label_ko') or '').casefold()
     if kind in ('model','registration','approval','mixed','observation','recorded'):
@@ -268,6 +270,12 @@ _PUG_SOURCE=_PUG+'kleinwagen-von-peugeot-erfolgsgeschichte-der-20-baureihe-mit-m
 _GAP_RULES=(
  # key, maker key, Korean maker, country, model root, Korean model, raw name,
  # start, end, basis, body, Korean body, scope, history, source, specs
+ ("volvo-ov4","volvo","볼보","SE","ov4","ÖV4","ÖV4",1927,1929,"production","","","family","1927년 4월 14일 룬드뷔 공장에서 첫 양산차 출고. 개방형 투어러 및 섀시 등 총 275대(개방형 투어러 205대).","https://www.volvocars.com/us/cars/legacy-models/ov4/",(("배기량","1944","cc"),("출력","28","bhp"),("생산량(계열 전체)","275","대"))),
+ ("volvo-pv4","volvo","볼보","SE","pv4","PV4","PV4",1927,1929,"production","sedan","세단","body","1927년 여름 등장한 볼보 최초의 세단. 1928년 스페셜형이 도입됐다. 목재 프레임에 인조가죽을 씌운 차체를 사용했다.","https://www.volvocars.com/us/cars/legacy-models/pv4/",(("배기량","1944","cc"),("출력","28","bhp"),("변속기","3단 수동",""),("생산량(PV4 계열)","694","대"))),
+ ("volvo-pv36","volvo","볼보","SE","pv36","PV36 카리오카","PV36 Carioca",1935,1938,"production","sedan","세단","body","1935년 도입한 유선형 강철 차체의 6인승 세단. 세단 500대와 별도 특장용 섀시 1대가 생산됐다.","https://www.volvocars.com/us/cars/legacy-models/pv36-carioca/",(("배기량","3670","cc"),("출력","80","bhp"),("축거","2946.4","mm"),("변속기","3단 수동",""),("세단 생산량","500","대"),("최고속도","약 121","km/h"))),
+ ("volvo-pv444","volvo","볼보","SE","pv444","PV444","PV444",1946,1958,"production","sedan","2도어 세단","body","1944년 9월 스톡홀름에서 공개된 소형 승용차. 1946년부터 생산됐고 1958년 PV544로 이어졌다. 일체형 차체와 접합 유리를 적용했다.","https://www.volvocars.com/us/cars/legacy-models/pv444/",(("배기량(사양별)","1414 또는 1583","cc"),("변속기","3단 수동",""),("축거","2590.8","mm"),("공개 당시 가격","4800","SEK"),("생산량(PV444 계열)","196005","대"))),
+ ("volvo-pv544","volvo","볼보","SE","pv544","PV544","PV544",1958,1965,"production","sedan","2도어 세단","body","1958년 8월 PV444의 후속으로 등장. 넓은 앞뒤 유리와 패딩 대시보드를 적용했으며 1961년 B18 엔진과 12V 전기 계통을 도입했다.","https://www.volvocars.com/us/cars/legacy-models/pv544/",(("배기량(사양별)","1583 또는 1778","cc"),("변속기","3단 또는 4단 수동",""),("생산량(PV544 계열)","243990","대"))),
+ ("volvo-pv60","volvo","볼보","SE","pv60","PV60","PV60",1946,1950,"production","sedan","세단","body","전후 생산된 대형 6기통 승용차. PV61 특장용 섀시와 구분하며 계열 전체 생산량은 3006대다.","https://www.volvocars.com/us/media/press-releases/C3471A3ABF21951F/",(("배기량","3670","cc"),("출력","90","bhp"),("축거","2850","mm"),("변속기","3단 수동 및 오버드라이브",""),("생산량(PV60·61 계열)","3006","대"))),
  ('bmw-da2-sedan','bmw','BMW','DE','315psda2','3/15 PS DA 2 세단','3/15 PS DA 2 Sedan',1929,1930,'production','sedan','세단','body',
   '강철 차체의 초기 BMW 승용차. 공식 생산기간은 1929년 3월~1930년 11월이다.',
   'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-254-2.bmw-3-15-ps-da-2-sedan.html',(('배기량','748.75','cc'),('출력','15','bhp'),('최고속도','75','km/h'),('가격','2475','RM'))),
@@ -354,6 +362,8 @@ def _gap_match(card,other):
     if not aliases & names:return False
     if card['gap_scope']=='family':return True
     # A documented coupe or touring body may not disappear into a different body.
+    if other.get('av_body') and card['av_body'] and other['av_body']!=card['av_body']:
+        return False
     if norm(card['raw_model']) in names or norm(card['model_ko']) in names:return True
     return other.get('av_body')==card['av_body'] and bool(card['av_body'])
 
@@ -449,6 +459,12 @@ def enrich_family_history(record,detail):
 # Read-only registry: only exact dated photographs, with source-page attribution.
 # Do not attach a photographed body or model year to the whole family.
 _PHOTO_CATALOG=(
+ ("lincoln-touring-1922",1922,"1922_Lincoln_Model_L_7-passenger_Touring_(124_A).jpg","1922 링컨 모델 L 7인승 투어링","Anorak Cline","CC BY 2.0","https://creativecommons.org/licenses/by/2.0/","lincoln","modell","touring"),
+ ("peugeot-201",1930,"Peugeot_201_Saloon_(1930)_Classic-Gala_2022_1X7A0267.jpg","1930 푸조 201 세단","Alexander Migl","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0/","peugeot","201","sedan"),
+ ("peugeot-203",1950,"1950_Peugeot_203_-_fvl-1_(4637117815).jpg","1950 푸조 203","Rex Gray","CC BY 2.0","https://creativecommons.org/licenses/by/2.0/","peugeot","203","sedan"),
+ ("volvo-pv36",1935,"Volvo_PV36_Carioca_1935.jpg","1935 볼보 PV36 카리오카 세단","Lars-Göran Lindgren Sweden","CC BY-SA 3.0","https://creativecommons.org/licenses/by-sa/3.0/","volvo","pv36","sedan"),
+ ("volvo-pv60",1946,"Volvo_PV60_Sedan_1946.jpg","1946 볼보 PV60 택시형 세단","Lars-Göran Lindgren Sweden","CC BY-SA 3.0","https://creativecommons.org/licenses/by-sa/3.0/","volvo","pv60","sedan"),
+ ("volvo-ov4",1927,"OV4_1.JPG","볼보 ÖV4 (1927년형 자료)","Peter Froese","CC BY-SA 3.0","https://creativecommons.org/licenses/by-sa/3.0/","volvo","ov4","touring"),
  ('ford-model-t',1922,'1922_ford_model_t.jpg','1922 포드 모델 T 투어링','Sandra Fauconnier','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/', 'ford','modelt','touring'),
  ('ford-model-a',1928,'1928_Model_A_Ford.jpg','1928 포드 모델 A 튜더','Richard Smith','CC BY 2.0','https://creativecommons.org/licenses/by/2.0/', 'ford','modela','tudor'),
  ('austin-seven',1922,'Austin_Seven_1922.jpg','1922 오스틴 세븐','작자 미상','Public Domain Mark 1.0','https://creativecommons.org/publicdomain/mark/1.0/', 'austin','seven',''),
