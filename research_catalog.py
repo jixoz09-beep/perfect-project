@@ -14,7 +14,9 @@ MAKER_KO = {'Peugeot':'푸조','De Dion-Bouton':'드 디옹 부통','Hudson':'�
 WORDS={'touring':'투어링','runabout':'런어바웃','roadster':'로드스터','speedster':'스피드스터','sedan':'세단','coupe':'쿠페','coupé':'쿠페','phaeton':'페이톤','limousine':'리무진','landaulet':'란돌레','model':'모델','type':'타입','torpedo':'토르페도','victoria':'빅토리아','racer':'레이서','racing car':'경주차','electric':'전기차','steam car':'증기차','truck':'트럭','bus':'버스','chassis':'섀시','prototype':'시제품','delivery':'배달용','double':'더블','single':'싱글','light':'경량','grand prix':'그랑프리','two-seater':'2인승','four-seater':'4인승','six-cylinder':'6기통','four-cylinder':'4기통'}
 
 def name_terms(raw, ko, makers):
-    return cr.name_keys((raw,ko),makers)
+    # Do not strip arbitrary normalized prefixes (e.g. Fordson -> son).
+    # Callers separately supply names stripped at real word boundaries.
+    return {cr.norm(n) for n in (raw,ko) if cr.norm(n)}
 
 def value(row,key):
     return str(row.get(key) or '').strip()
