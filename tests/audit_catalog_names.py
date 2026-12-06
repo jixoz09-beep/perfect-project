@@ -58,6 +58,19 @@ def run(c, ic, output=Path("catalog-name-audit")):
     samples = defaultdict(list)
     maker_inventory = Counter()
     latin_families = set()
+    # Exact previously unresolved counts from audit 47687644152.
+    target_1096 = {
+        "raw-2349869694bd2948": ("deutzfahr",325),
+        "raw-ff3390557335ba88": ("same",217),
+        "raw-ea9f632950e37525": ("ktm",173),
+        "raw-804f6561c659ceb3": ("aprilia",111),
+        "raw-7eceb604abc58ac8": ("komatsu",95),
+        "raw-adb4654a8477635e": ("motoguzzi",92),
+        "raw-d3dc20aa0f3d4996": ("indian",83),
+    }
+    target_results = defaultdict(Counter)
+    target_rows = []
+    assert sum(n for _,n in target_1096.values()) == 1096
     with (output / "findings.tsv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, delimiter="\t")
         writer.writerow(("check", "scope", "country", "maker_key", "maker_label", "model_label", "raw_model",
@@ -179,6 +192,13 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 row = dict(vehicle_id=vid,year=year,raw_model=raw,model_ko=ko,maker_key=brand,maker_ko=source_label,
                            origin_code=country,av_root=root,av_body=body,kept_gen=gen,kept_face=face,av_group=gid)
                 maker_inventory[(source_maker,source_label,brand,country)] += 1
+                if source_maker in target_1096:
+                    target, baseline = target_1096[source_maker]
+                    outcome = ("resolved" if brand == target else
+                               "unresolved" if brand == "unidentified" else
+                               "different_identified_brand_review")
+                    target_results[source_maker][outcome] += 1
+                    target_rows.append((vid,year,source_maker,source_label,raw,ko,target,brand,country,outcome))
                 pair=(str(source_maker).casefold(),c._av14_key(source_label))
                 intended=c._AV19_AUDITED_MAKER_PAIRS.get(pair)
                 if intended:
@@ -213,6 +233,20 @@ def run(c, ic, output=Path("catalog-name-audit")):
                      raw_model=raw,av_body=body,kept_gen=gen,kept_face=face,av_group=gids),str(n))
         assert counts["source_rows_scanned"] == counts["source_rows_expected"] == counts["index_rows_expected"]
         assert counts["missing_source_identity"] == 0
+        # Report every source observation of the seven keys, not just cards.
+        # Baseline keys also contained independently identified other-brand
+        # records: retain them for review instead of forcing 100% assignment.
+        with (output/"target_1096_records.tsv").open("w",encoding="utf-8",newline="") as file:
+            out=csv.writer(file,delimiter="\t")
+            out.writerow(("vehicle_id","year","source_maker_key","source_maker_label","raw_model","model_ko","expected_brand","resolved_brand","origin","status"))
+            out.writerows(target_rows)
+        summary_1096 = {}
+        for key,(target,baseline) in target_1096.items():
+            actual=target_results[key]
+            summary_1096[target]={"previously_unresolved":baseline,**dict(actual),"total_key_rows":sum(actual.values())}
+            assert sum(actual.values()) >= baseline, (key,baseline,actual)
+        (output/"target_1096_summary.json").write_text(json.dumps(summary_1096,ensure_ascii=False,indent=2),encoding="utf-8")
+        print("TARGET_1096_RECOVERY",json.dumps(summary_1096,ensure_ascii=False),flush=True)
         print("EXHAUSTIVE SOURCE SCAN", json.dumps(dict(counts),ensure_ascii=False),flush=True)
 
         full = c.search("",None,None,None,False,False,1,None)["rows"]
