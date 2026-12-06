@@ -54,6 +54,10 @@ def run(c, ic, output=Path("catalog-name-audit")):
     assert c._av_version('mercedesbenz','gclass','W463 G 63 AMG','')[0] == 'w463'
     assert c._av_version('bmw','3series','3 Series (E46)','')[0] == 'e46'
     print("Brand-specific chassis regressions passed",flush=True)
+    # The Alpine model line of Landini tractors is not the French car marque.
+    assert c._av14_choose_brand('raw-7992bbe986e98067','란디니','Alpine 65','') == 'landini'
+    assert c._AV_KNOWN_BRANDS['landini']=='IT'
+    print("Landini source-key regression passed",flush=True)
     counts = Counter()
     samples = defaultdict(list)
     maker_inventory = Counter()
@@ -192,6 +196,12 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 row = dict(vehicle_id=vid,year=year,raw_model=raw,model_ko=ko,maker_key=brand,maker_ko=source_label,
                            origin_code=country,av_root=root,av_body=body,kept_gen=gen,kept_face=face,av_group=gid)
                 maker_inventory[(source_maker,source_label,brand,country)] += 1
+                if source_maker=='raw-7992bbe986e98067' and c._av14_key(source_label)=='란디니':
+                    counts["landini_source_rows"] += 1
+                    if brand=='landini' and country=='IT':
+                        counts["landini_corrected_rows"] += 1
+                    else:
+                        emit("landini_wrong_brand_or_origin","source",row,"Expected Landini / IT")
                 if source_maker in target_1096:
                     target, baseline = target_1096[source_maker]
                     outcome = ("resolved" if brand == target else
