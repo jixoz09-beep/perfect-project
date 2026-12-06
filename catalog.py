@@ -5575,3 +5575,117 @@ for (_brand,_alias),(_root,_label,_body) in _AV19_PUNCTUATION_FIXES.items():
     for _term in _maker_display_search_terms(_brand):
         _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
 _AV_V9_IDENTITY_VERSION += '-punctuation-audit-r11'
+
+
+# V19.12: readable Korean display names from the full Latin-label inventory.
+# Display-only: never replace an unknown or conflicting model identity,
+# remove an explicit body/variant label, or change any source evidence.
+_AV19_KO_DISPLAY_ROWS = {
+    'toyota': (
+        ('allex','Allex','알렉스'),('allion','Allion','알리온'),
+        ('altezza','Altezza','알테자'),('altezzagita','Altezza Gita','알테자 지타'),
+        ('aristo','Aristo','아리스토'),('auris','Auris','오리스'),
+        ('avalon','Avalon','아발론'),('avanza','Avanza','아반자'),
+        ('belta','Belta','벨타'),('blade','Blade','블레이드'),
+        ('brevis','Brevis','브레비스'),('caldina','Caldina','칼디나'),
+        ('cami','Cami','캐미'),('celsior','Celsior','셀시오'),
+        ('chaser','Chaser','체이서'),('coaster','Coaster','코스터'),
+        ('corollaaxio','Corolla Axio','코롤라 악시오'),
+        ('corollafielder','Corolla Fielder','코롤라 필더'),
+        ('corollalevin','Corolla Levin','코롤라 레빈'),
+        ('corollamatrix','Corolla Matrix','코롤라 매트릭스'),
+        ('corollarumion','Corolla Rumion','코롤라 루미온'),
+        ('corollasprinter','Corolla Sprinter','코롤라 스프린터'),
+        ('cressida','Cressida','크레시다'),('cresta','Cresta','크레스타'),
+        ('crownmajesta','Crown Majesta','크라운 마제스타'),
+        ('crownestate','Crown Estate','크라운 에스테이트'),
+        ('crownsport','Crown Sport','크라운 스포츠'),
+        ('crownsignia','Crown Signia','크라운 시그니아'),
+        ('dyna','Dyna','다이나'),('duet','Duet','듀엣'),
+    ),
+    'ford': (
+        ('aerostar','Aerostar','에어로스타'),('cortina','Cortina','코티나'),
+        ('consul','Consul','콘술'),('corcel','Corcel','코르셀'),
+        ('courier','Courier','쿠리어'),('econoline','Econoline','이코노라인'),
+        ('excursion','Excursion','익스커션'),('fivehundred','Five Hundred','파이브 헌드레드'),
+        ('freestar','Freestar','프리스타'),('galaxie','Galaxie','갤럭시(Galaxie)'),
+        ('granada','Granada','그라나다'),('grantorino','Gran Torino','그란 토리노'),
+        ('figo','Figo','피고'),('ikon','Ikon','아이콘'),
+    ),
+    'nissan': (
+        ('armada','Armada','아르마다'),('atlas','Atlas','아틀라스'),
+        ('caravan','Caravan','카라반'),('clipper','Clipper','클리퍼'),
+        ('evalia','Evalia','에발리아'),('frontier','Frontier','프론티어'),
+        ('frontierpro','Frontier Pro','프론티어 프로'),('fuga','Fuga','푸가'),
+        ('magnite','Magnite','매그나이트'),('pintara','Pintara','핀타라'),
+        ('primastar','Primastar','프리마스타'),('quest','Quest','퀘스트'),
+        ('roox','Roox','룩스'),
+    ),
+    'honda': (
+        ('clarity','Clarity','클래리티'),('element','Element','엘리먼트'),
+        ('crosstour','Crosstour','크로스투어'),
+        ('accordcrosstour','Accord Crosstour','어코드 크로스투어'),
+        ('freedspike','Freed Spike','프리드 스파이크'),
+        ('actytruck','Acty Truck','액티 트럭'),
+    ),
+    'hyundai': (
+        ('custin','Custin','쿠스틴'),('mistra','Mistra','미스트라'),
+        ('santamo','Santamo','싼타모'),('santro','Santro','상트로'),
+        ('scoupe','Scoupe','스쿠프'),('xcent','Xcent','엑센트'),
+        ('ponypickup','Pony Pickup','포니 픽업'),('ponywagon','Pony Wagon','포니 왜건'),
+    ),
+    'kia': (
+        ('amanti','Amanti','아만티'),('bongo','Bongo','봉고'),
+        ('brisa','Brisa','브리사'),('cerato','Cerato','쎄라토'),
+        ('magentis','Magentis','마젠티스'),('optima','Optima','옵티마'),
+        ('pegas','Pegas','페가스'),('pregia','Pregia','프레지오'),
+        ('ray','Ray','레이'),('sonet','Sonet','쏘넷'),
+    ),
+    'daewoo': (
+        ('arcadia','Arcadia','아카디아'),('nexia','Nexia','넥시아'),
+        ('대우damas','Damas','다마스'),
+    ),
+    'renault': (
+        ('dauphine','Dauphine','도핀'),('duster','Duster','더스터'),
+        ('floride','Floride','플로리드'),('fuego','Fuego','푸에고'),
+        ('grandkangoo','Grand Kangoo','그랜드 캉구'),
+        ('kardian','Kardian','카디안'),('kwid','Kwid','퀴드'),
+        ('logan','Logan','로간'),('oroch','Oroch','오로치'),
+        ('safrane','Safrane','사프란'),('sandero','Sandero','산데로'),
+    ),
+    'volkswagen': (
+        ('citigolf','Citi Golf','시티 골프'),('crossfox','Crossfox','크로스폭스'),
+        ('derby','Derby','더비'),('eurovan','Eurovan','유로밴'),
+        ('gol','Gol','골'),('golfalltrack','Golf Alltrack','골프 올트랙'),
+        ('karmannghia','Karmann Ghia','카르만 기아'),
+        ('lamando','Lamando','라만도'),('magotan','Magotan','마고탄'),
+        ('nivus','Nivus','니부스'),('parati','Parati','파라티'),
+        ('phideon','Phideon','피데온'),('routan','Routan','루탄'),
+        ('saveiro','Saveiro','사베이루'),('sharan','Sharan','샤란'),
+        ('suran','Suran','수란'),('talagon','Talagon','탈라곤'),
+        ('taos','Taos','타오스'),('tharu','Tharu','타루'),
+        ('vanagon','Vanagon','배너건'),('viloran','Viloran','빌로란'),
+    ),
+}
+# Avoid a possible global model-name collision: Xcent and Accent are distinct
+# names. Kia's overseas labels are left to its existing market-name resolver.
+_AV19_KO_DISPLAY_ROWS['hyundai']=tuple(
+    (r,e,'엑스센트' if r=='xcent' else k) for r,e,k in _AV19_KO_DISPLAY_ROWS['hyundai'])
+_AV19_KO_DISPLAY_LOOKUP={
+    (b,r,_av_v10_token(e)):k
+    for b,rows in _AV19_KO_DISPLAY_ROWS.items() for r,e,k in rows
+}
+_AV19_PRE_KO_DISPLAY=normalize_catalog_model
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    result=_AV19_PRE_KO_DISPLAY(brand,root,label,raw,maker)
+    return _AV19_KO_DISPLAY_LOOKUP.get((brand,root,_av_v10_token(result)),result)
+
+# Add search spellings only when they point to the existing root, and do
+# not install broad raw identity aliases for this display-only correction.
+for _brand,_rows in _AV19_KO_DISPLAY_ROWS.items():
+    for _root,_english,_korean in _rows:
+        _key=(_brand,_av_v10_token(_korean))
+        if _AV_V10_ALIASES.get(_key,_root)!=_root:continue
+        for _term in _maker_display_search_terms(_brand):
+            _AV19_COMBINED_QUERY.setdefault(normalize(_term+_korean),set()).add((_brand,_root))
+_AV_V9_IDENTITY_VERSION += '-display-ko-r12'
