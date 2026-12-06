@@ -294,6 +294,13 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록'}[basis])
             self.assertTrue(timeline_details(vid)['sources'])
+    def test_belgian_swiss_classic_coverage(self):
+        for key,a,b,country,basis in (("minerva-early-1899",1899,1899,"BE","introduction",),("minerva-type-c",1904,1905,"BE","production",),("minerva-type-a-minervette",1905,1906,"BE","production",),("minerva-type-k",1907,1907,"BE","production",),("minerva-type-l",1908,1909,"BE","production",),("minerva-knight-38-family",1908,1914,"BE","production",),("minerva-knight-26-family",1910,1914,"BE","production",),("minerva-knight-20-postwar",1919,1924,"BE","production",),("minerva-type-al",1930,1936,"BE","production",),("nagant-type-d-1909",1909,1909,"BE","manufacture",),("fondu-cf-1906",1906,1906,"BE","manufacture",),("vivinus-duc-1900",1900,1900,"BE","manufacture",),("martini-gc-1913",1913,1913,"CH","manufacture",),("picpic-r2-1919",1919,1919,"CH","manufacture",),("turicum-no2-1904",1904,1904,"CH","recorded",),("fischer-1028-1913",1913,1913,"CH","manufacture",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록'}[basis])
+            self.assertTrue(timeline_details(vid)['sources'])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
