@@ -48,6 +48,12 @@ def run(c, ic, output=Path("catalog-name-audit")):
     assert c._av_name_identity('honda','Civic del Sol','',1995)[0]!=c._av_name_identity('honda','Civic','',1995)[0]
     assert c._av_name_identity('hyundai','IONIQ','',2022)[0]!=c._av_name_identity('hyundai','IONIQ 5','',2022)[0]
     print("Audited exact bilingual family regressions passed",flush=True)
+    # Mercedes AMG model codes must not be misread as BMW chassis identifiers.
+    assert c._av_version('mercedesbenz','eclass','E63 AMG','')[0] != 'e63'
+    assert c._av_version('mercedesbenz','gclass','G50','')[0] != 'g50'
+    assert c._av_version('mercedesbenz','gclass','W463 G 63 AMG','')[0] == 'w463'
+    assert c._av_version('bmw','3series','3 Series (E46)','')[0] == 'e46'
+    print("Brand-specific chassis regressions passed",flush=True)
     counts = Counter()
     samples = defaultdict(list)
     maker_inventory = Counter()
@@ -144,6 +150,15 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 for key2 in ambiguous:
                     for row in versions[key2]:
                         emit("same_label_compatible_version_review",scope,row,"Different identity keys, overlapping or unspecified version")
+                        # Keep the original metric for comparison. Separately
+                        # count placeholders and incomplete-version cards so
+                        # they are not misrepresented as proven duplicates.
+                        if str(row.get("av_root") or "").startswith("unidentified:") or row.get("model_ko")=="모델명 미확인":
+                            counts["compatible_review_missing_model_name"] += 1
+                        elif sum(r.get("av_root")==row.get("av_root") for r in group)>1:
+                            counts["compatible_review_same_root"] += 1
+                        else:
+                            counts["compatible_review_other_root"] += 1
                 counts["same_label_distinct_version_groups"] += len(keys)-len(ambiguous)
 
         # Every installed source observation is scanned, including records that
@@ -164,6 +179,14 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 row = dict(vehicle_id=vid,year=year,raw_model=raw,model_ko=ko,maker_key=brand,maker_ko=source_label,
                            origin_code=country,av_root=root,av_body=body,kept_gen=gen,kept_face=face,av_group=gid)
                 maker_inventory[(source_maker,source_label,brand,country)] += 1
+                pair=(str(source_maker).casefold(),c._av14_key(source_label))
+                intended=c._AV19_AUDITED_MAKER_PAIRS.get(pair)
+                if intended:
+                    counts["audited_maker_source_rows"] += 1
+                    if brand==intended:
+                        counts["audited_maker_resolved_rows"] += 1
+                    else:
+                        emit("audited_maker_unresolved_or_conflicting","source",row,intended)
                 if not gid or not root:
                     emit("missing_source_identity","source",row)
                 if not raw and not ko:
