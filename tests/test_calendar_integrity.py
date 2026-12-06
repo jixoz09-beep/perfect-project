@@ -73,6 +73,19 @@ class CalendarIntegrity(unittest.TestCase):
         self.assertIn('1980',b['history_ko'])
         self.assertEqual(enrich_family_history({'maker_key':'other','av_root':'astra'}, {}),{})
         self.assertEqual(enrich_family_history({'maker_key':'honda','raw_model':'NSX unrelated'}, {}),{})
+    def test_bmw_body_periods(self):
+        expected={1929:4,1930:4,1931:3,1932:2,1933:0}
+        for y,n in expected.items():
+            self.assertEqual(len([r for r in apply_timeline([],'BMW 3/15',y) if r['maker_key']=='bmw']),n)
+        d=timeline_details('AVTIMELINE-bmw-da2-sedan')
+        self.assertTrue(any(x['label_ko']=='가격' and x['value']=='2475' for x in d['specifications']))
+    def test_classic_photo_registry(self):
+        for name,y in [('ford-model-t',1922),('ford-model-a',1928),('austin-seven',1922),('citroen-type-a',1919),('renault-type-nn',1926),('toyoda-aa',1936),('bmw-da2-two-seater',1930)]:
+            photo=photo_for({'vehicle_id':'AVTIMELINE-'+name,'year':y})
+            self.assertTrue(photo['url'].startswith('https://upload.wikimedia.org/'))
+            self.assertTrue(photo['license_url'].startswith('https://creativecommons.org/'))
+            self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-'+name,'year':y+100}))
+        self.assertIsNone(photo_for({'vehicle_id':'other','year':1922,'maker_key':'ford','av_root':'modelt','av_body':'coupe'}))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))

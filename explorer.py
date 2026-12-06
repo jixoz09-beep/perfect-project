@@ -407,7 +407,7 @@ def show():
          chosen_photo=None if record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
          if verified_photo:
           st.image(verified_photo['url'],caption=verified_photo['caption_ko'],width='stretch')
-          st.markdown('[원본]('+verified_photo['source_page']+') · [CC BY-SA]('+verified_photo['license_url']+')')
+          st.markdown('[원본]('+verified_photo['source_page']+') · [이용 허가]('+verified_photo['license_url']+')')
          elif chosen_photo:st.image(chosen_photo,width='stretch')
          elif thumbnail:
           st.image(thumbnail,caption=thumbnail_photo.get('caption_ko') or None,width='stretch')

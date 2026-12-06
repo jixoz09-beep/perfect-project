@@ -268,6 +268,24 @@ _PUG_SOURCE=_PUG+'kleinwagen-von-peugeot-erfolgsgeschichte-der-20-baureihe-mit-m
 _GAP_RULES=(
  # key, maker key, Korean maker, country, model root, Korean model, raw name,
  # start, end, basis, body, Korean body, scope, history, source, specs
+ ('bmw-da2-sedan','bmw','BMW','DE','315psda2','3/15 PS DA 2 세단','3/15 PS DA 2 Sedan',1929,1930,'production','sedan','세단','body',
+  '강철 차체의 초기 BMW 승용차. 공식 생산기간은 1929년 3월~1930년 11월이다.',
+  'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-254-2.bmw-3-15-ps-da-2-sedan.html',(('배기량','748.75','cc'),('출력','15','bhp'),('최고속도','75','km/h'),('가격','2475','RM'))),
+ ('bmw-da2-tourer','bmw','BMW','DE','315psda2','3/15 PS DA 2 투어러','3/15 PS DA 2 Tourer',1929,1931,'production','touring','투어러','body',
+  '오스틴 세븐 기반으로 개발된 초기 BMW 모델의 개방형 투어러. 1929년 3월~1931년 1월 생산.',
+  'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-258-2.bmw-3-15-ps-da-2-tourer.html',(('배기량','748.75','cc'),('출력','15','bhp'),('최고속도','75','km/h'),('가격','2175','RM'))),
+ ('bmw-da2-two-seater','bmw','BMW','DE','315psda2','3/15 PS DA 2 오픈 2인승','3/15 PS DA 2 Open-top Two-seater',1929,1932,'production','roadster','오픈 2인승','body',
+  '가벼운 목재·강철 구조를 사용한 2인승 개방형 승용차. 1929년 5월~1932년 3월 생산.',
+  'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-257-1.bmw-3-15-ps-da-2-open-top-two-seater.html',(('배기량','748.75','cc'),('출력','15','bhp'),('최고속도','75','km/h'),('가격','2175','RM'),('승차인원','2','명'))),
+ ('bmw-da2-van','bmw','BMW','DE','315psda2','3/15 PS DA 2 배달 밴','3/15 PS DA 2 Express Delivery Van',1929,1932,'production','van','밴','body',
+  'DA 2 계열의 화물 운송용 차체. 제조사 생산기록은 1929년 5월~1932년 2월이다.',
+  'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-255-2.bmw-3-15-ps-da-2-express-delivery-van.html',()),
+ ('citroen-5hp','citroen','시트로엥','FR','5hp','5 HP 타입 C','5 HP Type C',1922,1926,'production','','','family',
+  '1922년 등장한 소형차로 2인승·3인승 형식이 있었다. 제조사 기록에 따르면 1926년까지 80,759대가 생산됐다.',
+  'https://www.media.stellantis.com/ch-fr/citroen/press/centenaire-de-citroen-la-5-hp-democratise-l-automobile-dans-les-annees-1920',(('배기량','856','cc'),('최고속도','60','km/h'),('생산량','80759','대'))),
+ ('renault-kj-intro','renault','르노','FR','kj','6CV 타입 KJ','6CV Type KJ',1922,1922,'introduction','','','family',
+  '1922년 공개된 소형 6CV 계열. 1924년 공개된 NN의 선행 모델이다. 전체 생산 종료연도는 별도 확인 대상이다.',
+  'https://theoriginals.renault.com/en/type-nn',()),
  ('ford-model-a','ford','포드','US','modela','모델 A','Model A',1927,1931,'production','','','family',
   '1927년 말 생산을 시작한 모델 T 후속 승용차. 1928년형과 생산 개시를 구분한다.',
   'https://www.thehenryford.org/collections/explore/artifact/236623',()),
@@ -426,3 +444,36 @@ def enrich_family_history(record,detail):
         sources.append({'url':url,'label_ko':'제조사 공식 모델 계보 자료'})
     result['sources']=sources
     return result
+
+
+# Read-only registry: only exact dated photographs, with source-page attribution.
+# Do not attach a photographed body or model year to the whole family.
+_PHOTO_CATALOG=(
+ ('ford-model-t',1922,'1922_ford_model_t.jpg','1922 포드 모델 T 투어링','Sandra Fauconnier','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/', 'ford','modelt','touring'),
+ ('ford-model-a',1928,'1928_Model_A_Ford.jpg','1928 포드 모델 A 튜더','Richard Smith','CC BY 2.0','https://creativecommons.org/licenses/by/2.0/', 'ford','modela','tudor'),
+ ('austin-seven',1922,'Austin_Seven_1922.jpg','1922 오스틴 세븐','작자 미상','Public Domain Mark 1.0','https://creativecommons.org/publicdomain/mark/1.0/', 'austin','seven',''),
+ ('citroen-type-a',1919,'Citroën_Type_A,_1919_(0).jpg','1919 시트로엥 타입 A','Cjp24','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/', 'citroen','typea',''),
+ ('renault-type-nn',1926,'Renault_nn_1926_06011703.jpg','1926 르노 NN','Walter Vermeir','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/', 'renault','nn',''),
+ ('toyoda-aa',1936,'Toyoda_Modell_AA_(Replica),_1936_(Japan)_in_the_Toyota_Automobile_Museum.JPG','1936 토요다 AA 복제 전시차','NearEMPTiness','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/', 'toyota','aa','sedan'),
+ ('bmw-da2-two-seater',1930,'BMW_3-15_PS_(Typ_DA_2),_Bj._1930_(2006-07-16_Sp).jpg','1930 BMW 3/15 PS DA 2 오픈 2인승','Lothar Spurzem','CC BY-SA 2.0 DE','https://creativecommons.org/licenses/by-sa/2.0/de/', 'bmw','315psda2','roadster'),
+)
+_PRE_CLASSIC_PHOTO=photo_for
+
+def photo_for(record):
+    prior=_PRE_CLASSIC_PHOTO(record)
+    if prior:return prior
+    from hashlib import md5
+    from urllib.parse import quote
+    for key,year,filename,label,author,license_name,license_url,maker,root,body in _PHOTO_CATALOG:
+        if record.get('year')!=year:continue
+        exact_id=record.get('vehicle_id')=='AVTIMELINE-'+key
+        # Existing cards require an exact structural body, never a broad family match.
+        exact_body=(bool(body) and record.get('maker_key')==maker and
+                    norm(record.get('av_root'))==norm(root) and record.get('av_body')==body)
+        if not (exact_id or exact_body):continue
+        name=quote(filename,safe='')
+        digest=md5(filename.encode('utf-8'),usedforsecurity=False).hexdigest()
+        url=f'https://upload.wikimedia.org/wikipedia/commons/{digest[0]}/{digest[:2]}/{name}'
+        return {'url':url,'caption_ko':f'{label} · {author} · {license_name} · 원본 변경 없음',
+                'source_page':'https://commons.wikimedia.org/wiki/File:'+name,'license_url':license_url}
+    return None
