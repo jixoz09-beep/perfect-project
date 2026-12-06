@@ -8,13 +8,14 @@ on:
       - 'timeline_rules.py'
       - 'explorer.py'
       - 'tests/test_calendar_integrity.py'
+      - 'tests/audit_catalog_names.py'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       AUTOVERSE_BUILD_LOCAL: '1'
     steps:
@@ -92,4 +93,13 @@ jobs:
               if year==2026:
                   assert not any(v.startswith("AVTIMELINE-") for v in ids)
           print("Final peak RSS (KiB):", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+          import runpy
+          runpy.run_path('tests/audit_catalog_names.py')['run'](c,ic)
           PY
+      - name: Upload detailed audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-name-audit
+          path: catalog-name-audit/
+          if-no-files-found: warn
