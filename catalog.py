@@ -5292,3 +5292,107 @@ _av19_prefixes.cache_clear()
 _av19_prefix_patterns.cache_clear()
 _av19_compact_patterns.cache_clear()
 _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r8'
+
+
+
+# V19.9: observed bilingual family splits.
+# Each alias is an exact spelling seen in the naming audit. The two languages
+# identify the same nameplate, not a different generation or body. Do not
+# resolve an unverified year or treat similarity of model names as proof.
+_AV19_BILINGUAL_ROWS = (
+    ('hyundai','nexo','넥쏘',('NEXO','넥쏘')),
+    ('hyundai','veracruz','베라크루즈',('Veracruz','베라크루즈')),
+    ('hyundai','veloster','벨로스터',('Veloster','벨로스터','Veloster N','벨로스터 N')),
+    ('hyundai','ioniq','아이오닉',('IONIQ','아이오닉')),
+    ('hyundai','excel','엑셀',('Excel','엑셀')),
+    ('hyundai','pony','포니',('Pony','포니')),
+    ('kia','stinger','스팅어',('Stinger','스팅어','Stinger AWD','스팅어 AWD')),
+    ('ssangyong','actyon','액티언',('Actyon','액티언')),
+    ('kgm','actyon','액티언',('Actyon','액티언')),
+    ('ssangyong','kyron','카이런',('Kyron','카이런')),
+    ('kgm','kyron','카이런',('Kyron','카이런')),
+    ('ssangyong','torres','토레스',('Torres','토레스')),
+    ('kgm','torres','토레스',('Torres','토레스')),
+    ('daewoo','nubira','누비라',('Nubira','누비라')),
+    ('daewoo','lanos','라노스',('Lanos','라노스')),
+    ('daewoo','lacetti','라세티',('Lacetti','라세티')),
+    ('daewoo','leganza','레간자',('Leganza','레간자')),
+    ('daewoo','matiz','마티즈',('Matiz','마티즈')),
+    ('daewoo','magnus','매그너스',('Magnus','매그너스')),
+    ('daewoo','cielo','씨에로',('Cielo','씨에로')),
+    ('daewoo','evanda','에반다',('Evanda','에반다')),
+    ('daewoo','espero','에스페로',('Espero','에스페로')),
+    ('chevrolet','spin','스핀',('Spin','스핀')),
+    ('chevrolet','matiz','마티즈',('Matiz','마티즈')),
+    ('honda','beat','비트',('Beat','비트')),
+    ('honda','civicdelsol','시빅 델 솔',('Civic del Sol','시빅 Del Sol','시빅 델 솔')),
+    ('honda','frv','FR-V',('FR-V','FR-V MPV 1.8 AUTOMATIC')),
+    ('toyota','coaster','코스터',('Coaster','코스터')),
+    ('toyota','priusc','프리우스 c',('Prius c','프리우스 c')),
+    ('ford','laser','레이저',('Laser','레이저')),
+    ('subaru','domingo','도밍고',('Domingo','도밍고')),
+    ('subaru','justy','저스티',('Justy','저스티')),
+    ('renault','kadjar','카자르',('Kadjar','카자르')),
+    ('renault','meganeetech','메간 E-Tech 일렉트릭',('Mégane E-Tech Electric','Megane E-Tech Electric')),
+    ('renault','scenicetech','세닉 E-Tech 일렉트릭',('Scenic E-Tech Electric','세닉 E-테크')),
+    ('porsche','carrera','카레라',('Carrera','카레라')),
+    ('porsche','carreragt','카레라 GT',('Carrera GT','카레라 GT')),
+    ('porsche','boxstert','박스터 T',('Boxster T','박스터 T')),
+    ('porsche','caymanr','카이맨 R',('Cayman R','카이맨 R')),
+    ('porsche','caymant','카이맨 T',('Cayman T','카이맨 T')),
+    ('nissan','300zx','300ZX',('300ZX','300 지엑스')),
+    ('nissan','370z','370Z',('370Z','370 지')),
+    ('nissan','mid4ii','MID4-II',('MID4-II','MID4 II')),
+    ('nissan','roguesport','로그 스포츠',('Rogue Sport','Rogue Sports','로그 스포츠')),
+    ('volkswagen','multivan','멀티밴',('Multivan','Multi Van','멀티밴')),
+    ('volkswagen','beetledune','비틀 듄',('Beetle Dune','비틀 Dune','비틀 듄')),
+    ('bmw','2002','2002',('2002',)),
+)
+_AV_GLOBAL_MODEL_PREFIXES.setdefault('daewoo',[]).extend(['GM Daewoo','Daewoo','대우자동차','대우'])
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+_av19_compact_patterns.cache_clear()
+
+_AV19_EXACT_BILINGUAL = {}
+_AV19_EXACT_BILINGUAL_LABELS = {}
+for _brand,_root,_label,_forms in _AV19_BILINGUAL_ROWS:
+    # Existing protected roots are retained; conflicting aliases are not
+    # overwritten. This also protects the existing overseas-name mappings.
+    _canonical = _AV_V10_ALIASES.get((_brand,_av_v10_token(_root)),_root)
+    _AV19_EXACT_BILINGUAL_LABELS[(_brand,_canonical)] = _label
+    _AV_V10_LABELS.setdefault((_brand,_canonical),_label)
+    for _form in (_root,*_forms):
+        _key = (_brand,_av_v10_token(_form))
+        if _AV_V10_ALIASES.get(_key,_canonical) != _canonical:
+            continue
+        _AV19_EXACT_BILINGUAL[_key] = _canonical
+        _AV_V10_ALIASES.setdefault(_key,_canonical)
+
+def _av19_exact_bilingual(brand, raw):
+    name = _AV_NAME_BREAK.split(str(raw or ''),maxsplit=1)[0]
+    name = _av19_strip(name,brand)
+    return _AV19_EXACT_BILINGUAL.get((brand,_av_v10_token(name)))
+
+_AV19_BEFORE_BILINGUAL_ID = _av_name_identity
+@functools.lru_cache(maxsize=16384)
+def _av_name_identity(brand,raw,ko,year):
+    root,body = _AV19_BEFORE_BILINGUAL_ID(brand,raw,ko,year)
+    exact = _av19_exact_bilingual(brand,raw)
+    return (exact,body) if exact else (root,body)
+
+_AV19_BEFORE_BILINGUAL_LABEL = normalize_catalog_model
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    result = _AV19_BEFORE_BILINGUAL_LABEL(brand,root,label,raw,maker)
+    exact = _av19_exact_bilingual(brand,raw)
+    if not raw:
+        exact = _AV19_EXACT_BILINGUAL.get((brand,_av_v10_token(result)))
+    # Do not overwrite distinct derivatives, and retain explicit variant
+    # names already supplied by the catalogue if the exact root differs.
+    if exact and (not root or root==exact or _AV19_EXACT_BILINGUAL.get((brand,_av_v10_token(root)))==exact):
+        return _AV19_EXACT_BILINGUAL_LABELS.get((brand,exact),result)
+    return result
+
+for (_brand,_alias),_root in _AV19_EXACT_BILINGUAL.items():
+    for _term in _maker_display_search_terms(_brand):
+        _AV19_COMBINED_QUERY.setdefault(normalize(_term+_alias),set()).add((_brand,_root))
+_AV_V9_IDENTITY_VERSION += '-observed-bilingual-r9'
