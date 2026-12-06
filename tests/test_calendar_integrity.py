@@ -317,6 +317,15 @@ class CalendarIntegrity(unittest.TestCase):
             self.assertTrue(timeline_details(vid)['sources'])
         ids={r['vehicle_id'] for r in apply_timeline([], '',1958)}
         self.assertTrue({'AVTIMELINE-awz-p70-sedan','AVTIMELINE-awz-p70-wagon','AVTIMELINE-awz-p70-coupe'}.issubset(ids))
+    def test_korean_japanese_dutch_early_records(self):
+        for key,a,b,country,basis in (("sibal-jeep-family",1955,1963,"KR","production",),("saenara-bluebird",1962,1963,"KR","production",),("shinjin-shinseong-1963",1963,1963,"KR","manufacture",),("shinjin-microbus-1962",1962,1962,"KR","introduction",),("shinjin-corona-family",1966,1969,"KR","production",),("shinjin-crown-1967",1967,1967,"KR","recorded",),("asia-fiat124-intro",1970,1970,"KR","introduction",),("kia-k360-intro",1962,1962,"KR","introduction",),("kia-t1500-intro",1963,1963,"KR","introduction",),("kia-t2000-family",1967,1973,"KR","sale",),("kia-t600-intro",1969,1969,"KR","introduction",),("kia-titan-intro",1971,1971,"KR","introduction",),("kia-boxer-intro",1971,1971,"KR","introduction",),("kia-brisa-pickup-intro",1973,1973,"KR","introduction",),("kia-brisa-sedan-intro",1974,1974,"KR","introduction",),("kia-brisa2-intro",1977,1977,"KR","introduction",),("hyundai-cortina-1968",1968,1968,"KR","introduction",),("hyundai-cortina-1971",1971,1971,"KR","introduction",),("hyundai-cortina-mk4",1977,1977,"KR","introduction",),("hyundai-cortina-mk5",1980,1980,"KR","introduction",),("ishikawajima-wolseley-a9",1922,1922,"JP","manufacture",),("ishikawajima-wolseley-cp",1924,1924,"JP","manufacture",),("sumida-l-intro",1929,1929,"JP","introduction",),("sumida-m-intro",1929,1929,"JP","introduction",),("mitsubishi-model-a",1918,1921,"JP","production",),("jitsuyo-gorham-tricar-1919",1919,1919,"JP","recorded",),("datsun-10-intro",1932,1932,"JP","introduction",),("datsun-12-phaeton-1933",1933,1933,"JP","manufacture",),("datsun-13-truck-intro",1934,1934,"JP","introduction",),("daf-a30-intro",1949,1949,"NL","introduction",),("daf-do-intro",1957,1957,"NL","introduction",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','manufacture':'제작 확인','introduction':'출시·공개 기록','recorded':'차량 역사 기록','sale':'판매 확인'}[basis])
+            self.assertTrue(timeline_details(vid)['sources'])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
