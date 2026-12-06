@@ -248,6 +248,14 @@ class CalendarIntegrity(unittest.TestCase):
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록'}[basis])
         for y in range(1991,2018):self.assertTrue(any(r['origin_code']=='AU' for r in apply_timeline([], '',y)))
+    def test_perodua_documented_coverage(self):
+        for key,a,b,basis in (("perodua-kancil-early",1994,1997,"production",),("perodua-kancil-fl1",1997,2000,"production",),("perodua-kancil-fl2",2000,2002,"production",),("perodua-kancil-fl3",2002,2009,"production",),("perodua-rusa-family",1996,2007,"production",),("perodua-kembara-family",1998,2007,"production",),("perodua-kenari-family",2000,2009,"production",),("perodua-kelisa-family",2001,2007,"production",),("perodua-nautica-intro",2008,2008,"introduction",),("perodua-myvi-gen1-pre",2005,2008,"sale",),("perodua-myvi-gen1-fl",2008,2012,"sale",),("perodua-myvi-gen2-pre",2011,2015,"sale",),("perodua-myvi-gen2-fl",2015,2017,"sale",),("perodua-myvi-gen3-intro",2017,2017,"introduction",),("perodua-myvi-gen3-fl-intro",2021,2021,"introduction",),("perodua-viva-family",2007,2014,"production",),("perodua-alza-intro",2009,2009,"introduction",),("perodua-axia-intro",2014,2014,"introduction",),("perodua-axia-fl1-intro",2017,2017,"introduction",),("perodua-axia-fl2-intro",2019,2019,"introduction",),("perodua-bezza-intro",2016,2016,"introduction",),("perodua-aruz-intro",2019,2019,"introduction",),("perodua-ativa-intro",2021,2021,"introduction",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']=='MY'})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','sale':'판매 확인'}[basis])
+        for y in range(1994,2018):self.assertTrue(any(r['origin_code']=='MY' for r in apply_timeline([], '',y)))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
