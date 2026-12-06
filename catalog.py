@@ -4737,3 +4737,27 @@ _AV_V9_IDENTITY_VERSION = 'v19-exact-korean-names-and-marque-prefixes-20261207-r
 # Mazda's numbered nameplates must retain the same identity after stripping the marque.
 for _number in ('2', '3', '6'):
     _AV_V10_ALIASES.setdefault(('mazda', _number), 'mazda'+_number)
+
+
+# V19.3: search the exact combined manufacturer and model label.
+# Newly displayed Korean labels must be searchable with or without the marque.
+# Restrict to exact scoped aliases; never guess a different family by substring.
+_AV19_COMBINED_QUERY = {}
+for (_brand, _alias), _root in _AV_V10_ALIASES.items():
+    for _maker_term in _maker_display_search_terms(_brand):
+        _combined = normalize(_maker_term + _alias)
+        if _combined:
+            _AV19_COMBINED_QUERY.setdefault(_combined, set()).add((_brand, _root))
+
+_AV19_PREV_CONDITIONS = conditions
+
+def conditions(query='', year=None, countries=None, maker=None, strict_model=False, unknown_year=False):
+    matches = _AV19_COMBINED_QUERY.get(normalize(query), ())
+    if maker:
+        canonical = _av_canonical_brand_year(maker, '', '', year)
+        matches = [pair for pair in matches if pair[0] == canonical]
+    if len(matches) != 1:
+        return _AV19_PREV_CONDITIONS(query, year, countries, maker, strict_model, unknown_year)
+    brand, root = next(iter(matches))
+    where, values = _AV19_PREV_CONDITIONS('', year, countries, maker, strict_model, unknown_year)
+    return where + (' AND ' if where else ' WHERE ') + 'k.brand=? AND k.root=?', [*values, brand, root]
