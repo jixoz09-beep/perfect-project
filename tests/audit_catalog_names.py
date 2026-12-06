@@ -258,7 +258,13 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 for y in sorted(years):
                     n=annual_country[y][country]
                     status='recorded' if n else 'no_verified_record'
-                    if not n and active and active[0]<y<active[-1]:
+                    # Former-state codes after dissolution are a classification review,
+                    # not a missing-car candidate. Preserve all original records.
+                    obsolete=(country=='DD' and y>1990) or (country=='SU' and y>1991)
+                    if obsolete:
+                        status='former_state_code_review' if n else 'former_state_not_applicable'
+                        if n:counts['former_state_code_review_cells']+=1
+                    elif not n and active and active[0]<y<active[-1]:
                         status='interior_gap_review'
                         counts['country_year_interior_gap_candidates']+=1
                     raw=source_country_year.get((country,y),0)

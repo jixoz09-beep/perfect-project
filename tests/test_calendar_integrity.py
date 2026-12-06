@@ -150,6 +150,18 @@ class CalendarIntegrity(unittest.TestCase):
                             ('fiat-500-d','fiat-500-f-l',1965),('fiat-500-f-l','fiat-500-r',1972)):
             ids={r['vehicle_id'] for r in apply_timeline([], '', y)}
             self.assertTrue({'AVTIMELINE-'+key1,'AVTIMELINE-'+key2}<=ids)
+    def test_holden_and_other_audited_country_ranges(self):
+        cases=(("holden-fx",1948,1953,"AU"),("holden-fj",1953,1956,"AU"),("holden-fe",1956,1958,"AU"),("holden-fb",1960,1961,"AU"),("holden-ek",1961,1962,"AU"),("holden-ej",1962,1963,"AU"),("holden-eh",1963,1965,"AU"),("holden-hd",1965,1966,"AU"),("holden-hr",1966,1968,"AU"),("holden-hk",1968,1969,"AU"),("holden-ht",1969,1970,"AU"),("holden-hg",1970,1971,"AU"),("holden-hq",1971,1974,"AU"),("holden-hj",1974,1976,"AU"),("holden-hx",1976,1977,"AU"),("holden-hz",1977,1980,"AU"),("holden-wb",1980,1985,"AU"),("holden-vb",1978,1980,"AU"),("holden-vc",1980,1981,"AU"),("holden-vh",1981,1984,"AU"),("holden-vk",1984,1986,"AU"),("holden-vl",1986,1988,"AU"),("holden-vn",1988,1991,"AU"),("dacia-1300",1969,1979,"RO"),("dacia-1310",1979,2004,"RO"),("maruti-800-family",1983,2014,"IN"),("tata-indica-family",1998,2018,"IN"),("hindustan-ambassador-family",1957,2014,"IN"),("gaz-m20-family",1946,1958,"RU"))
+        for key,a,b,country in cases:
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y) if r['origin_code']==country})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+        for y in range(1960,1992):
+            self.assertTrue(any(r['origin_code']=='AU' for r in apply_timeline([], '', y)))
+        for y in range(1960,2015):
+            self.assertTrue(any(r['origin_code']=='IN' for r in apply_timeline([], '', y)))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
