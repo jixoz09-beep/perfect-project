@@ -5331,12 +5331,80 @@ _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
 # https://en.yutong.com/about/about-yutong/
 # https://www.neoplan.com/global/en/
 _AV19_AUDITED_MAKER_FIELDS = {
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-611c366a71c5a514","에크스캐러버"): ("excalibur","US","엑스칼리버","Excalibur"), # 35 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-4d3beba4cd26927c","체리 자동차"): ("chery","CN","체리","Chery Automobile"), # 29 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-22479da13c6afc24","만리장성 자동차"): ("greatwall","CN","그레이트월","Great Wall Motor"), # 26 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-4945685e9d2cf329","둥펑 자동차"): ("dongfeng","CN","둥펑","Dongfeng Motor"), # 21 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-e688cf7414fb701c","엠지"): ("mg","GB","MG","MG"), # 20 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-635479629550aeac","브리스톨 자동차"): ("bristol","GB","브리스틀","Bristol Cars"), # 19 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-29de7b7b6250f0ac","에프에스오 카르즈"): ("fso","PL","FSO","FSO Cars"), # 18 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-bb4088e913075762","알비스 카 언드 엔저니링"): ("alvis","GB","알비스","Alvis Car and Engineering"), # 18 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-2254fb7bb4f8147c","아우토 유니언"): ("autounion","DE","아우토 유니온","Auto Union"), # 15 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-3da9f24cd3dca04f","비유아르에스티엔이아르 에스. 에이."): ("buerstner","DE","뷔르스트너","Bürstner"), # 15 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-7ff1e536dfc3534e","디소토"): ("desoto","US","드소토","DeSoto"), # 15 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-f0bb3f151e60e7f0","엠오비아이엘브이이티티에이 디자인"): ("mobilvetta","IT","모빌베타","Mobilvetta Design"), # 17 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-1f4ae04738c55573","선라이트"): ("sunlight","DE","선라이트","Sunlight"), # 16 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-976c2c530504e8ce","앤토니오 씨에이아르아르에이아르오"): ("antoniocarraro","IT","안토니오 카라로","Antonio Carraro"), # 12 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-9856a3df101ae8a1","빈패스트"): ("vinfast","VN","빈패스트","VinFast"), # 12 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-bdc5ebee6726a4fc","케이에이비이"): ("kabe","SE","카베","KABE"), # 12 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-d6537a485b336305","보그바르트"): ("borgward","DE","보르크바르트","Borgward"), # 12 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-ee9520c8f0052ce5","허드슨 모터 카 컴퍼니"): ("hudson","US","허드슨","Hudson Motor Car Company"), # 12 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-7d57365a8cf7d6a8","포톤 자동차"): ("foton","CN","포톤","Foton Motor"), # 11 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-ee59438e83dfc12a","알피느"): ("alpine","FR","알핀","Alpine"), # 11 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-dc3fb3e2617d8956","로터스 자동차"): ("lotus","GB","로터스","Lotus Cars"), # 13 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-dc8a64dc6e2f6611","시수 아우토"): ("sisu","FI","시수","Sisu Auto"), # 14 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-c1d568c964353209","재그아 카르즈"): ("jaguar","GB","재규어","Jaguar Cars"), # 27 unresolved source records
+    # https://www.solarisbus.com/en/about-us/company-profile
+    ("raw-07a3a5b67ca848c9","솔라리스 버스 & 코치"): ("solaris","PL","솔라리스","Solaris Bus & Coach"), # 21 unresolved source records
+    # https://autosan.pl/en/about-us/history/
+    ("raw-d80bf7f1ba088654","에이유티오에스에이엔"): ("autosan","PL","아우토산","Autosan"), # 26 unresolved source records
+    # https://www.ivecobus.com/france/Environnement-Heuliez/La-Marque
+    ("raw-23dd5c91e5fb103b","율리에즈 버스"): ("heuliez","FR","윌리에즈 버스","Heuliez Bus"), # 21 unresolved source records
+    # https://www.daimlertruck.com/en/newsroom/pressrelease/change-of-name-evobus-becomes-daimler-buses-the-company-will-benefit-from-brand-awareness-in-the-future-52268434
+    ("raw-45c69230bbcc3168","이보버스"): ("evobus","DE","에보버스","EvoBus"), # 43 unresolved source records
+    # https://italjet.com/pages/italjet-history
+    ("raw-801bb210fd46a0b5","아이티에이엘제이이티"): ("italjet","IT","이탈제트","Italjet"), # 24 unresolved source records
+    # https://www.merlo.com/ita/it/azienda/storia/
+    ("raw-64112d4f52788ff3","메르로"): ("merlo","IT","메를로","Merlo"), # 23 unresolved source records
+    # https://www.manitou.com/en-US/manitou-group
+    ("raw-1bec2cd8f49ff3a7","엠에이엔아이티오유"): ("manitou","FR","마니투","Manitou"), # 18 unresolved source records
+    # https://www.tadano.com/japan/company/
+    ("raw-7122739ddfa1fff4","티에이디에이엔오"): ("tadano","JP","타다노","Tadano"), # 18 unresolved source records
+    # https://ineosgrenadier.com/en/na/our-story
+    ("raw-a9421c9c9b414658","아이엔이오에스"): ("ineos","GB","이네오스","INEOS"), # 22 unresolved source records
+    # https://ineosgrenadier.com/en/na/our-story
+    ("raw-de43346531a47b31","아이엔이오에스 오터모티브"): ("ineos","GB","이네오스","INEOS Automotive"), # 14 unresolved source records
+    # Exact alias of a pre-existing catalog brand; audited maker inventory 16007541499.
+    ("raw-28ec55260228ae2e","타이안 골던 비"): ("tgb","TW","TGB","Taiwan Golden Bee"), # 20 unresolved source records
     # https://www.knaustabbert.de/en/company/
     ("raw-89cdd4a4b6331aed","노즈 태버트"): ("knaustabbert","DE","크나우스 태버트","Knaus Tabbert"), # 89 unresolved source rows in audit artifact 16007541499
     # https://www.wirtgen-group.com/en-us/company/hamm/about-us/
     ("raw-49cca9685b4aa4f8","햄"): ("hamm","DE","함","HAMM"), # 37 unresolved source rows in audit artifact 16007541499
     # https://trigano.com/en/brand/our-activities/motorhome/caravans-international/
-    ("raw-9638cac8e6cdfa86","캐러밴즈 아이엔티이아르엔에이티. 스파"): ("caravansinternational","IT","카라반스 인터내셔널","Caravans International"), # 49 unresolved source rows in audit artifact 16007541499
+    ("raw-9638cac8e6cdfa86","캐러밴즈 아이엔티이아르엔에이티. 스파"): ("ci","IT","씨아이","Caravans International","CI"), # 49 unresolved source rows in audit artifact 16007541499
     # https://www.corporate-rapido.com/en/recreational-vehicle_our-brands_dreamer.phtml
     ("raw-2d354a2fb4066717","드리머"): ("dreamer","FR","드리머","Dreamer"), # 38 unresolved source rows in audit artifact 16007541499
     # https://www.corporate-rapido.com/en/recreational-vehicle_our-brands_pla.phtml
@@ -6043,13 +6111,26 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r20'
 # https://www.corporate-rapido.com/en/recreational-vehicle_about-us_our-story.phtml
 # https://www.promobil.de/fahrzeuge/40-jahre-caravaning-industrie-reisemobil-markengeschichte/
 _AV19_COACH_SOURCE_FIELDS = (
+    ("raw-071e4ecf02c52ba0","파이애트 - 이유아르에이 - 모벌","euramobil","DE","유라 모빌","Eura Mobil","fiat"), # 37 unresolved source records, audit 16007541499
+    ("raw-d022bb6421372cf0","파이애트 - 캐프런","capron","DE","카프론","Capron","fiat"), # 30 unresolved source records, audit 16007541499
+    ("raw-af6281387062b3fb","러노 - 노즈","knaus","DE","크나우스","Knaus","renault"), # 29 unresolved source records, audit 16007541499
+    ("raw-cfba3dbab2753b92","파이애트 - 피오에스에스엘","poessl","DE","포슬","Pössl","fiat"), # 29 unresolved source records, audit 16007541499
+    ("raw-fc979d1ac52aa912","파이애트 - 프러에트","fleurette","FR","플뢰레트","Fleurette","fiat"), # 29 unresolved source records, audit 16007541499
+    ("raw-4d169e99e51a0faf","시트론 - 피오에스에스엘","poessl","DE","포슬","Pössl","citroen"), # 28 unresolved source records, audit 16007541499
+    ("raw-fd26fcca8afdecc4","파이애트/ 버베리어","bavaria","FR","바바리아","Bavaria","fiat"), # 25 unresolved source records, audit 16007541499
+    ("raw-e4eaee1393124468","파이애트 - 씨에이아르에이디오","carado","DE","카라도","Carado","fiat"), # 17 unresolved source records, audit 16007541499
+    ("raw-2a1e71e18f318eed","포르드 - 씨에이아르에이디오","carado","DE","카라도","Carado","ford"), # 16 unresolved source records, audit 16007541499
+    ("raw-9c7f31017b731fc2","포르드 - 채런저","challenger","FR","챌린저","Challenger","ford"), # 15 unresolved source records, audit 16007541499
+    ("raw-c1910b786c4593b1","프우조 - 하이머","hymer","DE","하이머","Hymer","peugeot"), # 14 unresolved source records, audit 16007541499
+    ("raw-e3369e3ef040e451","포르드 - 씨아이","ci","IT","씨아이","Caravans International","ford"), # 14 unresolved source records, audit 16007541499
+    ("raw-ffab92b5b44e216c","시트론 프러에트","fleurette","FR","플뢰레트","Fleurette","citroen"), # 13 unresolved source records, audit 16007541499
     # https://www.adria-mobil.com/inspirations/brand/a-lifetime-of-discovery
     ("raw-27024547138f8d01","러노 - 아드리어","adria","SI","아드리아","Adria","renault"), # 37 unresolved source rows in audit artifact 16007541499
     # https://www.scan-caravaning.de/en-gb/solifer (original Finnish brand; later production locations differ)
     ("raw-94461c62833ad579","파이애트 - 에스오엘아이에프이아르","solifer","FI","솔리페르","Solifer","fiat"), # 135 previously unresolved observations
     # https://trigano.com/en/brand/our-activities/motorhome/caravans-international/
     # https://www.caravansinternational.it/tipologia/motorhome/
-    ("raw-85a2c7f533176da8","파이애트 - 씨아이","caravansinternational","IT","카라반스 인터내셔널","Caravans International","fiat"), # 52 previously unresolved observations
+    ("raw-85a2c7f533176da8","파이애트 - 씨아이","ci","IT","씨아이","Caravans International","fiat"), # 52 previously unresolved observations
     # https://www.kabe.se/en/news/more-than-40-years-of-experience-in-motorhome-manufacturing/
     ("raw-07730ae89ae3a177","파이애트 - 케이에이비이","kabe","SE","카베","KABE","fiat"), # 47 previously unresolved observations
     ("raw-6443f06fdc12ac16","파이애트 - 디이티에이치엘이에프에프에스","dethleffs","DE","데틀레프스","Dethleffs","fiat"), # 640 unresolved observations
@@ -6124,4 +6205,4 @@ _AV_V9_IDENTITY_VERSION += '-coachbuilder-source-fields-r24'
 
 _AV_V9_IDENTITY_VERSION += '-verified-maker-fields-r22'
 
-_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r25'
+_AV_V9_IDENTITY_VERSION += '-audited-maker-fields-r26'
