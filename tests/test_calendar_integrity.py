@@ -268,6 +268,12 @@ class CalendarIntegrity(unittest.TestCase):
             for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
             self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','manufacture':'제작 확인'}[basis])
+    def test_early_british_german_records(self):
+        for key,a,b,country,basis in (("hancock-infant-1829",1829,1829,"GB","manufacture",),("hancock-enterprise-1833",1833,1833,"GB","recorded",),("hancock-automaton-1836",1836,1836,"GB","introduction",),("benz-1888-patentcar",1888,1888,"DE","recorded",),("benz-victoria-1893",1893,1893,"DE","introduction",),("benz-velo-family",1894,1900,"DE","production",),("mercedes-811hp",1901,1903,"DE","production",),("mercedes-simplex40-intro",1902,1902,"DE","introduction",),("mercedes-simplex60-intro",1903,1903,"DE","introduction",),("lanchester-no2-1897",1897,1897,"GB","manufacture",),("foster-steam-1901",1901,1901,"GB","manufacture",),("daimler-gb-22hp-1902",1902,1902,"GB","introduction",),("daimler-gb-22hp-tonneau-1903",1903,1903,"GB","manufacture",),("lanchester-38hp-1913",1913,1913,"GB","manufacture",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록','manufacture':'제작 확인','recorded':'차량 역사 기록'}[basis])
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
