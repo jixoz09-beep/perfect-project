@@ -5275,6 +5275,30 @@ _AV19_AUDITED_MAKER_FIELDS = {
     ('raw-cc6b2aa36b7259c1','에스씨유디이아르아이에이 캐머언 그리컨하우스 (에스씨지)'): ('scuderiacameronglickenhaus','US','스쿠데리아 캐머런 글리켄하우스','Scuderia Cameron Glickenhaus','Glickenhaus','SCG'),
     ('raw-cb24f39b63ac23e1','에스이씨엠에이'): ('secma','FR','SECMA','SECMA'),
     ('raw-ed9f7cea3844678c','들라이예'): ('delahaye','FR','들라에','Delahaye'),
+    # 2026-12-07: exact key + source label from completed audit 47687644152.
+    # Do not assign these brands to custom-build or composite converter labels.
+    # https://www.deere.com/en-us/our-company/locations
+    # https://global.yamaha-motor.com/about/overview/
+    # https://www.harley-davidson.com/us/en/about-us/careers/locations.html
+    # https://www.piaggiogroup.com/en/group/history
+    # https://www.jcb.com/en-GB/explore/insight/our-story/
+    # https://www.caterpillar.com/en/news/caterpillar-faq.html
+    # https://www.ducati.com/ww/en/company/who-we-are
+    # https://www.fendt.com/int/about-us/facts-and-figures/
+    # https://www.claas.com/en-us/about-claas/history-light
+    # https://www.kymco.com/about
+    # https://www.valtra.com/int/en/about-valtra.html
+    ('raw-9d9274852172224e','잔 디'): ('johndeere','US','존디어','John Deere'),
+    ('raw-62a56a64c1489fbe','아마하'): ('yamaha','JP','야마하','Yamaha Motor','Yamaha'),
+    ('raw-1a4f9f164d6cc5c2','하르리 - 데이비드선'): ('harleydavidson','US','할리데이비슨','Harley-Davidson','Harley Davidson'),
+    ('raw-a3bb81bbc20cff07','피아이에이지지아이오'): ('piaggio','IT','피아지오','Piaggio'),
+    ('raw-85b48092d9562b0b','제이씨비'): ('jcb','GB','JCB','JCB'),
+    ('raw-4645224745e876cb','캐터피러'): ('caterpillar','US','캐터필러','Caterpillar'),
+    ('raw-6b5c94fc2e2e7339','디유씨에이티아이'): ('ducati','IT','두카티','Ducati'),
+    ('raw-11f4dd67e06a1543','펜트'): ('fendt','DE','펜트','Fendt'),
+    ('raw-8f0d50589fefd2cc','씨엘에이에이에스'): ('claas','DE','클라스','CLAAS'),
+    ('raw-88a0a7c395dc1634','케이와이엠씨오'): ('kymco','TW','킴코','KYMCO'),
+    ('raw-d695f7c42f7ac91c','브이에이엘티아르에이'): ('valtra','FI','발트라','Valtra'),
 }
 _AV19_AUDITED_MAKER_PAIRS = {
     (key,_av14_key(label)):data[0]
@@ -5688,4 +5712,4 @@ for _brand,_rows in _AV19_KO_DISPLAY_ROWS.items():
         if _AV_V10_ALIASES.get(_key,_root)!=_root:continue
         for _term in _maker_display_search_terms(_brand):
             _AV19_COMBINED_QUERY.setdefault(normalize(_term+_korean),set()).add((_brand,_root))
-_AV_V9_IDENTITY_VERSION += '-display-ko-r12'
+_AV_V9_IDENTITY_VERSION += '-display-ko-r12-maker-r13'
