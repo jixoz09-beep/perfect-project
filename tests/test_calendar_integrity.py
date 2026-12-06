@@ -184,6 +184,15 @@ class CalendarIntegrity(unittest.TestCase):
                 self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
         ids={r['vehicle_id'] for r in apply_timeline([], 'Ibiza',2006)}
         self.assertTrue({'AVTIMELINE-seat-ibiza-gen3-pre','AVTIMELINE-seat-ibiza-gen3-fl'}<=ids)
+    def test_japan_netherlands_czech_evidence(self):
+        for key,a,b,country in (("kwaishinsha-dat1914",1914,1914,"JP"),("kwaishinsha-dat41",1919,1919,"JP"),("hakuyosha-automo",1921,1921,"JP"),("datsun-14-pickup",1935,1935,"JP"),("toyota-sa",1947,1952,"JP"),("toyota-corona-family",1957,2001,"JP"),("toyota-publica-family",1961,1988,"JP"),("mazda-r360-intro",1960,1960,"JP"),("mazda-carol360-intro",1962,1962,"JP"),("skoda-1101-1102-family",1946,1952,"CZ"),("skoda-1200-family",1952,1956,"CZ"),("skoda-1201-family",1956,1961,"CZ"),("daf-44-family",1966,1974,"NL"),("donkervoort-s7",1978,1980,"NL"),("donkervoort-s8",1980,1980,"NL"),("donkervoort-s8a",1985,1992,"NL"),("donkervoort-d10",1988,1988,"NL"),("donkervoort-d8-zetec",1992,1992,"NL"),("donkervoort-d8-audi",1999,1999,"NL"),("donkervoort-d8-gt",2007,2007,"NL"),("donkervoort-d8-gto",2011,2011,"NL")):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y) if r['origin_code']==country})
+            for y in (a-1,b+1):
+                self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '', y)})
+        self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-mazda-r360-intro')),'출시·공개 기록')
+        self.assertEqual(calendar_basis(timeline_vehicle('AVTIMELINE-toyota-sa')),'생산기간 근거')
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
