@@ -220,6 +220,13 @@ class CalendarIntegrity(unittest.TestCase):
                 else:self.assertIn(vid,ids)
             for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
         self.assertEqual(dated_label(timeline_vehicle('AVTIMELINE-anadol-bocek')),'1975, 1977년 생산 계보')
+    def test_seat_saab_documented_periods(self):
+        for key,a,b,country in (("seat-1400-original",1953,1954,"ES",),("seat-1400a",1954,1956,"ES",),("seat-1400b",1956,1960,"ES",),("seat-600n",1957,1963,"ES",),("seat-600d",1963,1970,"ES",),("seat-600e",1970,1973,"ES",),("seat-800",1964,1967,"ES",),("seat-600formichetta",1962,1967,"ES",),("seat-1500-monofaro",1963,1968,"ES",),("seat-1500-bifaro",1968,1972,"ES",),("seat-850-spider",1969,1972,"ES",),("seat-124-series1",1968,1971,"ES",),("seat-127-series1",1972,1977,"ES",),("seat-127-series2",1977,1981,"ES",),("seat-133",1974,1979,"ES",),("seat-1200sport",1975,1979,"ES",),("seat-128",1976,1979,"ES",),("saab-92-family",1949,1956,"SE",),("saab-95-family",1959,1978,"SE",),("saab-96-family",1960,1980,"SE",),("saab-99-family",1968,1984,"SE",),("saab-900-classic",1978,1993,"SE",),("saab-9000-family",1984,1998,"SE",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+        for year in range(1957,1980):self.assertTrue(any(r['origin_code']=='ES' for r in apply_timeline([], '',year)))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
