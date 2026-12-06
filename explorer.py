@@ -292,6 +292,10 @@ def show():
      with right:
       st.metric('검색 가능한 원자료',f"{m['records']:,}건")
       st.caption('차량 목록과 추가 명칭·역사 보완 자료 · 고유 차종 수와 다릅니다.')
+     try:
+      classic_total=len(classic_research.load(ROOT)[0])
+     except (OSError,ValueError):classic_total=0
+     st.caption(f'고전차 조사 보완 자료 {classic_total:,}건 · 기존 차량 수와 별도 집계')
      if st.toggle('고전차 상세 조사 자료 찾아보기',key='classic_research_mode'):
       classic_research.render_browser(ROOT)
       st.stop()
@@ -361,6 +365,10 @@ def show():
      else:
       result=catalog.search(query,search_year,countries,st.session_state.maker_choice,strict,unknown,st.session_state.page_number)
      st.markdown('<div class="result-summary">'+f"중복 통합 차량 <b>{result['total']:,}대</b> · {result['page']}/{result['pages']}페이지"+'</div>',unsafe_allow_html=True)
+     if not sale_scope and not strict:
+      classic_research.render_filtered(ROOT,query,search_year,unknown,
+       None if countries is None else [catalog.country_name(code) for code in countries],
+       (st.session_state.maker_choice,names.get(st.session_state.maker_choice,'')) if st.session_state.maker_choice else ())
      if sale_scope:
       with st.expander('판매 자료 집계'):
        st.table([catalog.sales_totals()])

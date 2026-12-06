@@ -194,3 +194,38 @@ def render_related(rows, section):
             _show_sources(st,row)
             if section=='history':
                 st.caption('전체 조사 자료는 탐색 화면의 고전차 상세 조사 자료에서 확인할 수 있습니다.')
+
+
+def filtered_rows(root, query='', year=None, unknown=False, countries=None, makers=()):
+    rows, _ = load(root)
+    country_keys = None if countries is None else {norm(c) for c in countries}
+    maker_keys = {norm(m) for m in makers if norm(m)}
+    for row in search_rows(rows, query):
+        if unknown and year_num(row.get(YEAR)) is not None: continue
+        if year is not None and year_num(row.get(YEAR)) != year: continue
+        if country_keys is not None and norm(row.get(COUNTRY)) not in country_keys: continue
+        if maker_keys and norm(row.get(MAKER)) not in maker_keys: continue
+        yield row
+
+
+def render_filtered(root, query='', year=None, unknown=False, countries=None, makers=()):
+    import streamlit as st
+    import hashlib
+    try:
+        result = list(filtered_rows(root, query, year, unknown, countries, makers))
+    except (OSError, ValueError, csv.Error):
+        st.warning('고전차 조사 자료를 읽지 못했습니다.')
+        return
+    if not result:
+        return
+    marker = hashlib.sha256(repr((query,year,unknown,countries,makers)).encode()).hexdigest()[:12]
+    with st.expander(f'이 검색 조건의 고전차 조사 자료 {len(result):,}건', expanded=True):
+        st.caption('제작·확인연도 기준입니다. 기존 차량 카드와 중복될 수 있어 차량 수에 더하지 않습니다. 후보와 보조 근거는 정본 차량이 아닙니다.')
+        pages = (len(result)+19)//20
+        page = st.number_input('조사 자료 페이지', min_value=1, max_value=pages, value=1, step=1, key='classic_inline_page_'+marker) if pages>1 else 1
+        subset = result[(int(page)-1)*20:int(page)*20]
+        st.dataframe([{k:r.get(k,'') for k in (NAME_KO,NAME,MAKER,COUNTRY,YEAR,KIND)} for r in subset], hide_index=True, width='stretch')
+        labels = {r[ID]:f"{r.get(NAME_KO) or r.get(NAME) or r[ID]} · {r[ID]}" for r in subset}
+        selected = st.selectbox('고전차 상세 정보 보기', list(labels), index=None, format_func=labels.get, key='classic_inline_detail_'+marker+'_'+str(page))
+        if selected is not None:
+            _show_detail(st, next(r for r in subset if r[ID]==selected))
