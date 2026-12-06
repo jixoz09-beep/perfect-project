@@ -103,6 +103,7 @@ def show():
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     from research_catalog import integrate
+    from timeline_rules import photo_for
 
 
     def research_browser(vehicle=None):
@@ -202,12 +203,20 @@ def show():
       photos=detail.get('photos',[])
       locations=[(catalog.photo_location(p),p.get('caption_ko','')) for p in photos if isinstance(p,dict)]
       locations=[p for p in locations if p[0]]
-      chosen_photo=None if record.get('research_provisional') else _card_photo(record)
-      if chosen_photo:st.image(chosen_photo,width='stretch')
+      verified_photo=photo_for(record)
+      chosen_photo=None if record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
+      if verified_photo:
+       st.image(verified_photo['url'],caption=verified_photo['caption_ko'],width='stretch')
+       st.markdown('[사진 원본]('+verified_photo['source_page']+') · [이용 허가]('+verified_photo['license_url']+')')
+      elif chosen_photo:st.image(chosen_photo,width='stretch')
       else:
        if not locations:st.markdown('<div class="detail-pending">자동차 사진을 준비하고 있습니다.</div>',unsafe_allow_html=True)
        for location,caption in locations:st.image(location,caption=caption or None,width='stretch')
-      for candidate in ([] if chosen_photo or record.get('research_provisional') else _photo_candidates_for(record) if not record.get('scope') else []):
+      if not verified_photo and detail.get('photo_source_links'):
+       with st.expander('사진 원자료 · 공개 사용 및 외관 확인 필요'):
+        for source in detail['photo_source_links'][:30]:
+         st.link_button('원자료 열기',source['url'])
+      for candidate in ([] if chosen_photo or verified_photo or record.get('research_provisional') or record.get('verified_timeline') else _photo_candidates_for(record) if not record.get('scope') else []):
        with st.expander('사진 후보 · 검토 중'):
         _show_photo_candidate(candidate)
         st.caption('차종·세대·변경 모델·촬영 각도와 이용 조건을 확인 중인 후보입니다.')
@@ -279,7 +288,10 @@ def show():
       for name in ('query','map_year','year_scope','strict_model','country_choice','maker_choice','all_country_labels'):
        st.session_state[name]=st.session_state[name]
       record=catalog.vehicle(st.session_state.selected_vehicle)
-      if record:details_view(record);st.stop()
+      if record:
+       if record.get('verified_timeline') or record.get('period_extension'):
+        record={**record,'year':st.session_state.get('selected_vehicle_year') or record.get('year')}
+       details_view(record);st.stop()
       st.session_state.selected_vehicle=None
      st.markdown('<div class="eyebrow">첫 번째 기능 · 탐색</div>',unsafe_allow_html=True)
      left,right=st.columns([3,1])
@@ -381,9 +393,13 @@ def show():
          try:
           extra=catalog.load_details(record['vehicle_id']);photos=extra.get('photos',[]);thumbnail=catalog.photo_location(photos[0]) if photos and isinstance(photos[0],dict) else None
          except (ValueError,OSError,json.JSONDecodeError):thumbnail=None
-         candidates=_photo_candidates_for(record) if not thumbnail and not record.get('scope') and not record.get('research_provisional') else []
-         chosen_photo=None if record.get('research_provisional') else _card_photo(record)
-         if chosen_photo:st.image(chosen_photo,width='stretch')
+         verified_photo=photo_for(record)
+         candidates=_photo_candidates_for(record) if not thumbnail and not record.get('scope') and not record.get('research_provisional') and not record.get('verified_timeline') else []
+         chosen_photo=None if record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
+         if verified_photo:
+          st.image(verified_photo['url'],caption=verified_photo['caption_ko'],width='stretch')
+          st.markdown('[원본]('+verified_photo['source_page']+') · [CC BY-SA]('+verified_photo['license_url']+')')
+         elif chosen_photo:st.image(chosen_photo,width='stretch')
          elif thumbnail:st.image(thumbnail,width='stretch')
          elif candidates:
           try:st.image(candidates[0]['image_url_for_trial'],caption='사진 후보 · 검토 중',width='stretch')
@@ -391,11 +407,16 @@ def show():
          else:st.markdown('<div class="photo-pending">사진 준비 중</div>',unsafe_allow_html=True)
          st.markdown('<div class="car-meta">'+html.escape(record['maker_ko'])+' · '+html.escape(catalog.country_name(record['origin_code']))+'</div><div class="car-title">'+html.escape(record['model_ko'])+'</div>',unsafe_allow_html=True)
          tags=[catalog.identity_year_label(record),*catalog.identity_badges(record)]
+         basis=record.get('year_kind')
+         if basis=='model':tags.append('모델 연식 · 출시·판매연도와 다름')
+         elif basis in ('registration','approval','mixed'):tags.append('등록·승인 자료 · 판매 미확정')
+         elif basis=='introduction':tags.append('공개·도입 기록 · 판매 미확정')
          if record.get('annual_sale_id'):
           tags.append(f'{year}년 모델 판매 자료 있음')
          st.markdown(''.join('<span class="tag">'+html.escape(tag)+'</span>' for tag in tags),unsafe_allow_html=True)
          if st.button('자세히 보기',key='open_'+record['vehicle_id'],width='stretch'):
           st.session_state.selected_vehicle=record['vehicle_id']
+          st.session_state.selected_vehicle_year=record.get('year')
           st.session_state.selected_annual_sale=record.get('annual_sale_id')
           st.rerun()
      if result['pages']>1:

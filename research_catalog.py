@@ -8,6 +8,7 @@ import re
 from urllib.parse import urlsplit
 
 import classic_research as cr
+from timeline_rules import period_years, explicit_source_interval, dated_label, apply_timeline, timeline_vehicle, timeline_details, photo_source_links
 
 COUNTRIES = {'미국':'US','프랑스':'FR','영국':'GB','독일':'DE','이탈리아':'IT','벨기에':'BE','체코':'CZ','캐나다':'CA','네덜란드':'NL','대한민국':'KR','스페인':'ES','러시아':'RU','오스트리아':'AT','스위스':'CH','일본':'JP','호주':'AU','헝가리':'HU','스웨덴':'SE','뉴질랜드':'NZ','아르헨티나':'AR','노르웨이':'NO','소련':'SU','폴란드':'PL','파키스탄':'PK','핀란드':'FI','덴마크':'DK','동독':'DD','중국':'CN','칠레':'CL','라트비아':'LV'}
 MAKER_KO = {'Peugeot':'푸조','De Dion-Bouton':'드 디옹 부통','Hudson':'허드슨','White':'화이트','Kissel':'키셀','Chalmers':'차머스','Fiat':'피아트','Franklin':'프랭클린','Overland':'오버랜드','Haynes':'헤인스','Delahaye':'들라에','Cole':'콜','Velie':'벨리','Mitchell':'미첼','Auburn':'오번','Moon':'문','Knox':'녹스','Benz & Cie.':'벤츠','Packard':'팩커드','Ford':'포드','Renault':'르노','Buick':'뷰익','Cadillac':'캐딜락','Oldsmobile':'올즈모빌','Daimler':'다임러','Winton':'윈턴','Stutz':'스터츠','Hupmobile':'허프모빌','Rolls-Royce':'롤스로이스','Napier':'네이피어','Panhard et Levassor':'파나르 르바소르','Dodge':'닷지','Chevrolet':'쉐보레','Studebaker':'스터드베이커','Pierce-Arrow':'피어스 애로','Maxwell':'맥스웰','Oakland':'오클랜드','Rambler':'램블러','Brush':'브러시','Stanley':'스탠리','Cartercar':'카터카','Simplex':'심플렉스','Locomobile':'로코모빌','Chrysler':'크라이슬러','Wolseley':'울즐리','Austin':'오스틴','Lancia':'란치아','Humber':'험버','Rover':'로버','Opel':'오펠','Darracq':'다라크','Mors':'모르스'}
@@ -25,15 +26,8 @@ def is_vehicle(row):
     return value(row,cr.KIND).startswith(('기존 차량','차량 후보')) and bool(value(row,cr.NAME) or value(row,cr.NAME_KO))
 
 def observed_years(rows, production_only=False):
-    years=set()
-    for row in rows:
-        year=cr.year_num(row.get(cr.YEAR))
-        if year is not None and not production_only:years.add(year)
-        first=cr.year_num(row.get('생산 시작(근거 기반)'))
-        last=cr.year_num(row.get('생산 종료(근거 기반)'))
-        if first is not None and last is not None and 1769<=first<=last<=2100 and sources([row]):
-            years.update(range(first,last+1))
-    return sorted(years)
+    return period_years(rows, include_observations=not production_only)
+
 
 def label(raw, ko, maker, maker_ko):
     if ko and re.search('[가-힣]',ko):
@@ -69,7 +63,7 @@ def details(rows):
             v=value(row,key)
             if v and v not in spec[key]:spec[key].append(v)
     units={'전장 (mm)':'mm','전폭 (mm)':'mm','전고 (mm)':'mm','축거 (mm)':'mm','중량 (kg)':'kg','출력 (hp, 원문)':'hp','배기량 (cc)':'cc','최고속도 (km/h)':'km/h'}
-    return {'history_ko':'\n\n'.join(hist),'specifications':[{'label_ko':k,'value':' / '.join(v),'unit':units.get(k,'')} for k,v in spec.items()], 'sources':sources(rows)}
+    return {'photo_source_links':photo_source_links(rows),'history_ko':'\n\n'.join(hist),'specifications':[{'label_ko':k,'value':' / '.join(v),'unit':units.get(k,'')} for k,v in spec.items()], 'sources':sources(rows)}
 
 class IntegratedCatalog:
     def __init__(self,base,root):
@@ -110,17 +104,16 @@ class IntegratedCatalog:
         makers=defaultdict(set)
         group_ids={}
         representatives={}
-        original_beetle=set()
+        explicit_periods=defaultdict(set)
         maxyear=max((cr.year_num(r.get(cr.YEAR)) or 0 for r in self.rows),default=0)
         with self.base.connection() as con:
-            cursor=con.execute("SELECT k.origin,k.brand,k.group_id,v.vehicle_id,v.year,n.raw_name,n.name_ko,m.maker_key,m.name_ko,c.first_year,c.last_year FROM av_idx.vehicle_keys k JOIN vehicles v ON v.vehicle_id=k.vehicle_id JOIN models n ON n.model_id=v.model_id JOIN makers m ON m.maker_id=n.maker_id JOIN av_idx.cards c ON c.group_id=k.group_id WHERE v.year IS NULL OR v.year<=?",(maxyear,))
-            for country,brand,gid,vid,y,raw,ko,oldmaker,oldlabel,first,last in cursor:
+            cursor=con.execute("SELECT k.origin,k.brand,k.group_id,v.vehicle_id,v.year,n.raw_name,n.name_ko,m.maker_key,m.name_ko,c.first_year,c.last_year,v.year_kind,v.year_label_ko FROM av_idx.vehicle_keys k JOIN vehicles v ON v.vehicle_id=k.vehicle_id JOIN models n ON n.model_id=v.model_id JOIN makers m ON m.maker_id=n.maker_id JOIN av_idx.cards c ON c.group_id=k.group_id WHERE v.year IS NULL OR v.year<=? OR v.year_label_ko LIKE '%~%' OR v.year_label_ko LIKE '%–%' OR v.year_label_ko LIKE '%-%'",(maxyear,))
+            for country,brand,gid,vid,y,raw,ko,oldmaker,oldlabel,first,last,kind,year_label in cursor:
                 if not gid:continue
-                if country=='DE' and brand=='volkswagen' and y is not None and 1938<=y<=1996:
-                    n=cr.norm(raw)
-                    if n in {'beetle','volkswagenbeetle','beetletype1','volkswagenbeetletype1','kafer','käfer','type1','volkswagentype1','비틀'}:
-                        original_beetle.add(gid)
-                        representatives.setdefault(gid,vid)
+                interval=explicit_source_interval(year_label,kind)
+                if interval:
+                    explicit_periods[gid].update(range(interval[0],interval[1]+1))
+                    representatives.setdefault(gid,vid)
                 mk={cr.norm(brand),cr.norm(oldmaker),cr.norm(oldlabel),cr.norm(self.base.maker_display_label(brand,oldlabel,y))}
                 mk.discard('')
                 hits={x for x in mk if (country,x) in wanted}
@@ -176,11 +169,8 @@ class IntegratedCatalog:
                   'linked_record_count':len(observations),'research_provisional':True}
             self._cards[ident]=(card,tuple(years))
             self._observations[ident]=observations
-        # Official Volkswagen archive: Type 1 series production 1945–2003.
-        # Keep this separate from New Beetle and do not silently merge ambiguous groups.
-        if len(original_beetle)==1:
-            gid=next(iter(original_beetle))
-            self._linked_periods.setdefault(gid,set()).update(range(1945,2004))
+        for gid,years in explicit_periods.items():
+            self._linked_periods.setdefault(gid,set()).update(years)
         for gid,years in self._linked_periods.items():
             vid=representatives.get(gid)
             if vid is None or not years:continue
@@ -214,11 +204,11 @@ class IntegratedCatalog:
     @lru_cache(maxsize=8)
     def _dated_records(self,query,year,strict=False):
         base=self.base.search(query,year,None,None,strict,False,1,None)['rows']
-        return self._merge_periods(base,self._extra(query,year,strict=strict))
+        return apply_timeline(self._merge_periods(base,self._extra(query,year,strict=strict)),query,year,strict)
 
     def annual_records(self,query,year,strict_model=False):
         base=self.base.annual_records(query,year,strict_model)
-        return tuple(sorted(self._merge_periods(base,self._extra(query,year,strict=strict_model)),key=lambda r:(r['maker_ko'],r['model_ko'],r['vehicle_id'])))
+        return tuple(sorted(apply_timeline(self._merge_periods(base,self._extra(query,year,strict=strict_model)),query,year,strict_model),key=lambda r:(r['maker_ko'],r['model_ko'],r['vehicle_id'])))
 
     def annual_country_counts(self,query,year,strict_model=False):
         return dict(Counter(r['origin_code'] for r in self.annual_records(query,year,strict_model)))
@@ -233,14 +223,14 @@ class IntegratedCatalog:
         return {'rows':rows[(page-1)*page_size:page*page_size],'total':len(rows),'page':page,'pages':pages}
 
     def country_counts(self,query='',year=None,strict_model=False,unknown_year=False):
-        if year is not None and not unknown_year and self._extra(query,year,strict=strict_model):
+        if year is not None and not unknown_year:
             return dict(Counter(r['origin_code'] for r in self._dated_records(query,year,strict_model)))
         counts=Counter(self.base.country_counts(query,year,strict_model,unknown_year))
         counts.update(r['origin_code'] for r in self._extra(query,year,strict=strict_model,unknown=unknown_year))
         return dict(counts)
 
     def maker_options(self,query='',year=None,countries=None,strict_model=False,unknown_year=False):
-        if year is not None and not unknown_year and self._extra(query,year,strict=strict_model):
+        if year is not None and not unknown_year:
             names={r['maker_key']:r['maker_ko'] for r in self._dated_records(query,year,strict_model) if countries is None or r['origin_code'] in countries}
             return [{'maker_key':k,'name_ko':v} for k,v in sorted(names.items(),key=lambda kv:kv[1])]
         names={r['maker_key']:r['name_ko'] for r in self.base.maker_options(query,year,countries,strict_model,unknown_year)}
@@ -250,12 +240,12 @@ class IntegratedCatalog:
 
     def search(self,query='',year=None,countries=None,maker=None,strict_model=False,unknown_year=False,page=1,page_size=18):
         extra=self._extra(query,year,countries,maker,strict_model,unknown_year)
-        if not extra:return self.base.search(query,year,countries,maker,strict_model,unknown_year,page,page_size)
         if year is not None and not unknown_year:
             rows=[r for r in self._dated_records(query,year,strict_model) if (countries is None or r['origin_code'] in countries) and (not maker or r['maker_key']==maker)]
             if page_size is None:return {'rows':rows,'total':len(rows),'page':1,'pages':1}
             page_size=min(60,max(1,int(page_size)));pages=max(1,math.ceil(len(rows)/page_size));page=max(1,min(int(page),pages))
             return {'rows':rows[(page-1)*page_size:page*page_size],'total':len(rows),'page':page,'pages':pages}
+        if not extra:return self.base.search(query,year,countries,maker,strict_model,unknown_year,page,page_size)
         if page_size is None:
             first=self.base.search(query,year,countries,maker,strict_model,unknown_year,1,None)
             return {'rows':first['rows']+extra,'total':first['total']+len(extra),'page':1,'pages':1}
@@ -274,15 +264,18 @@ class IntegratedCatalog:
 
     def vehicle(self,vid):
         self._build()
+        timeline=timeline_vehicle(vid)
+        if timeline:return timeline
         if vid in self._cards:return dict(self._cards[vid][0])
         return self.base.vehicle(vid)
 
     def load_details(self,vid):
-        if vid.startswith('AVHIST-'):return self.load_group_details(vid)
+        if vid.startswith(('AVHIST-','AVTIMELINE-')):return self.load_group_details(vid)
         return self.base.load_details(vid)
 
     def load_group_details(self,vid):
         self._build()
+        if vid.startswith('AVTIMELINE-'):return timeline_details(vid)
         if vid in self._observations:return details(self._observations[vid])
         original=self.base.load_group_details(vid)
         gid=self._groups.get(vid)
@@ -300,16 +293,19 @@ class IntegratedCatalog:
         seen={(str(x.get('label_ko')),str(x.get('value'))) for x in specs if isinstance(x,dict)}
         specs.extend(x for x in supplemental['specifications'] if (str(x.get('label_ko')),str(x.get('value'))) not in seen)
         out['specifications']=specs
+        out['photo_source_links']=supplemental.get('photo_source_links',[])
         out['sources']=list({s.get('url'):s for s in (*out.get('sources',[]),*supplemental['sources']) if isinstance(s,dict) and s.get('url')}.values())
         return out
 
     def identity_badges(self,record):
-        if record.get('period_extension'):return ['생산·활동기간 자료']
+        if record.get('verified_timeline'):return [x for x in (record.get('body_label'),record.get('version_label')) if x]
+        if record.get('period_extension'):return ['생산·판매기간 자료']
         if record.get('research_provisional'):return ['식별 검토 중']
         return self.base.identity_badges(record)
 
     def identity_year_label(self,record):
-        if record.get('period_extension'):return str(record.get('year'))+'년 생산·활동기간 자료'
+        if record.get('verified_timeline'):return dated_label(record)
+        if record.get('period_extension'):return str(record.get('year'))+'년 생산·판매기간 자료'
         if record.get('research_provisional'):
             first,last=record.get('first_year'),record.get('last_year')
             return '연도 미확인' if first is None else f'{first}년 자료' if first==last else f'{first}~{last}년 자료'
