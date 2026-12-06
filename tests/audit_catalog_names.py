@@ -196,6 +196,18 @@ def run(c, ic, output=Path("catalog-name-audit")):
                 row = dict(vehicle_id=vid,year=year,raw_model=raw,model_ko=ko,maker_key=brand,maker_ko=source_label,
                            origin_code=country,av_root=root,av_body=body,kept_gen=gen,kept_face=face,av_group=gid)
                 maker_inventory[(source_maker,source_label,brand,country)] += 1
+                coach=getattr(c,"_AV19_COACH_LOOKUP",{}).get((str(source_maker).casefold(),c._av14_key(source_label)))
+                if coach:
+                    expected,chassis=coach
+                    counts["coachbuilder_source_rows"] += 1
+                    if brand==expected:
+                        counts["coachbuilder_resolved_rows"] += 1
+                    elif brand=="unidentified":
+                        emit("coachbuilder_unresolved","source",row,expected)
+                    elif brand==chassis:
+                        counts["coachbuilder_existing_chassis_assignment"] += 1
+                    else:
+                        counts["coachbuilder_other_identified_brand"] += 1
                 if source_maker=='raw-7992bbe986e98067' and c._av14_key(source_label)=='란디니':
                     counts["landini_source_rows"] += 1
                     if brand=='landini' and country=='IT':
