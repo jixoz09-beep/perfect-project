@@ -240,6 +240,14 @@ class CalendarIntegrity(unittest.TestCase):
         self.assertIn('test-lc90',ids)
         self.assertNotIn('AVTIMELINE-toyota-landcruiser-90',ids)
         self.assertIn('AVTIMELINE-toyota-landcruiser-100',ids)
+    def test_proton_holden_documented_coverage(self):
+        for key,a,b,country,basis in (("proton-saga-sedan-intro",1985,1985,"MY","introduction",),("proton-saga-aeroback-intro",1987,1987,"MY","introduction",),("proton-saga-iswara-intro",1992,1992,"MY","introduction",),("proton-wira-sedan-intro",1993,1993,"MY","introduction",),("proton-wira-aeroback-intro",1993,1993,"MY","introduction",),("proton-satria-first-intro",1994,1994,"MY","introduction",),("proton-perdana-first-intro",1995,1995,"MY","introduction",),("proton-tiara",1996,2000,"MY","production",),("proton-putra",1996,2001,"MY","production",),("proton-waja-intro",2000,2000,"MY","introduction",),("proton-juara",2001,2003,"MY","production",),("proton-arena-intro",2002,2002,"MY","introduction",),("proton-gen2-intro",2004,2004,"MY","introduction",),("proton-savvy-intro",2005,2005,"MY","introduction",),("proton-satria-neo-intro",2006,2006,"MY","introduction",),("proton-persona-2007-intro",2007,2007,"MY","introduction",),("proton-saga-second-intro",2008,2008,"MY","introduction",),("proton-exora-intro",2009,2009,"MY","introduction",),("proton-inspira-intro",2010,2010,"MY","introduction",),("proton-preve-intro",2012,2012,"MY","introduction",),("proton-suprima-s-intro",2013,2013,"MY","introduction",),("proton-iriz-intro",2014,2014,"MY","introduction",),("holden-vg",1990,1991,"AU","production",),("holden-vq",1990,1994,"AU","production",),("holden-vp",1991,1993,"AU","production",),("holden-vr",1993,1995,"AU","production",),("holden-vs",1995,1997,"AU","production",),("holden-vt",1997,2000,"AU","production",),("holden-vx",2000,2002,"AU","production",),("holden-vu",2000,2002,"AU","production",),("holden-vy",2002,2004,"AU","production",),("holden-wk",2003,2004,"AU","production",),("holden-vz-sedan",2004,2006,"AU","production",),("holden-vz-wagon",2004,2007,"AU","production",),("holden-ve",2006,2013,"AU","production",),("holden-vf",2013,2017,"AU","production",),):
+            vid='AVTIMELINE-'+key
+            for y in range(a,b+1):
+                self.assertIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y) if r['origin_code']==country})
+            for y in (a-1,b+1):self.assertNotIn(vid,{r['vehicle_id'] for r in apply_timeline([], '',y)})
+            self.assertEqual(calendar_basis(timeline_vehicle(vid)),{'production':'생산기간 근거','introduction':'출시·공개 기록'}[basis])
+        for y in range(1991,2018):self.assertTrue(any(r['origin_code']=='AU' for r in apply_timeline([], '',y)))
     def test_photo_exact_year(self):
         self.assertTrue(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2013})['url'].startswith('https://upload.wikimedia.org/'))
         self.assertIsNone(photo_for({'vehicle_id':'AVTIMELINE-a5','year':2016}))
