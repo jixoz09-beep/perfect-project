@@ -938,6 +938,59 @@ _FAMILY_HISTORY=(
 )
 _FAMILY_LOOKUP={(brand,key):(description,url) for brand,keys,description,url in _FAMILY_HISTORY for key in keys}
 
+# Phase 3 cumulative evidence: exact marque and family aliases only.
+# Family narratives do not change the year, generation, body or specification of any record.
+_PHASE3_HISTORY_ADDITIONS = (
+    ("bmw",("3series","3시리즈",),"BMW 3시리즈는 1975년 7월 02시리즈의 후속으로 공개됐다. 초대 모델은 운전자 중심 계기판을 채택했고 1977년 6기통 모델이 공개됐다.","https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-2-1.bmw-3-series-e21.html"),
+    ("toyota",("yaris","vitz","야리스","비츠",),"야리스는 1999년 등장한 소형차로 작은 차체와 넓은 실내를 함께 추구했다. 2019년 공개된 신형에는 GA-B 플랫폼이 도입됐다.","https://global.toyota/en/newsroom/toyota/29933748.html"),
+    ("toyota",("prius","프리우스",),"프리우스는 1997년 양산 하이브리드 승용차로 등장했으며 2003년 2세대에 THS II가 적용됐다.","https://global.toyota/en/detail/217527/"),
+    ("toyota",("priusphv","priuspluginhybrid","프리우스phv",),"프리우스 플러그인 하이브리드는 2009년 기업·정부 대상 도입이 발표됐으며 외부 충전이 가능한 하이브리드 계보로 발전했다.","https://global.toyota/en/detail/304819"),
+    ("toyota",("priusprime","프리우스프라임",),"프리우스 프라임은 2016년 공개된 외부 충전식 하이브리드 모델이다. 미국 시장에서는 2025년형부터 프리우스 플러그인 하이브리드라는 명칭을 사용한다.","https://pressroom.toyota.com/electrify-the-road-in-the-2025-toyota-prius-plug-in-hybrid/"),
+    ("toyota",("rav4","라브4",),"RAV4는 1994년 출시된 승용차형 SUV로 초대 모델은 모노코크 차체와 독립 현가장치를 채택했다.","https://global.toyota/en/detail/7862794"),
+    ("toyota",("duet","듀엣",),"1998년 9월 발표된 5도어 소형차로 다이하쓰 스토리아를 바탕으로 OEM 공급되었다.","https://global.toyota/en/detail/8048567"),
+    ("toyota",("altezza","알테자",),"후륜구동 스포츠 세단 계열로 RS200·AS200 사양을 제공했다. 1999년 5월 일본 올해의 차 수상 기념 특별사양이 발표됐다.","https://global.toyota/en/detail/12070953"),
+    ("toyota",("voltz","볼츠",),"GM과 협력해 개발한 차량으로 2002년 일본 판매를 시작했다. 미국 NUMMI 공장에서 생산해 일본으로 수입했다.","https://global.toyota/en/detail/210803"),
+    ("toyota",("versos","베르소s",),"2010년 파리 모터쇼에서 공개된 유럽형 소형 MPV로 공간 활용과 경제성을 강조했다.","https://global.toyota/en/detail/328741"),
+    ("toyota",("iq",),"전장 약 3m의 초소형 차체에 4인승 패키지를 구현했다. 2008년 10월 출시 계획이 발표됐다.","https://global.toyota/jp/detail/1521222"),
+    ("volkswagen",("tiguan","티구안",),"2006년 콘셉트카 공개를 거쳐 2007년 출시된 소형 SUV로 초대 모델에는 선택형 4MOTION 사륜구동이 제공됐다.","https://www.volkswagen-newsroom.com/en/press-releases/the-new-tiguan-edition-20-volkswagen-celebrates-two-decades-of-a-success-story-20508"),
+    ("volkswagen",("jetta","제타",),"1979년 골프 기반 세단으로 등장했으며 1984년과 1992년 후속 세대가 공개됐다.","https://www.volkswagen-newsroom.com/en/jetta-1-19791984-19640"),
+    ("volkswagen",("atlascrosssport","아틀라스크로스스포츠",),"2019년 미국 채터누가에서 공개된 아틀라스의 5인승 쿠페형 SUV 파생 모델로 MQB 플랫폼을 공유한다.","https://www.volkswagen-newsroom.com/en/press-releases/volkswagen-unveils-the-new-atlas-cross-sport-suv-coupe-5435"),
+    ("peugeot",("504",),"1968년 세단으로 등장했으며 이듬해 쿠페와 카브리올레가 추가됐다. 이후 왜건과 픽업으로 확장됐다.","https://www.media.stellantis.com/de-de/peugeot/press/50-jahre-peugeot-504-coupe-und-cabriolet"),
+    ("peugeot",("505",),"1979년 504의 후속으로 등장한 중대형 승용차로 후륜구동을 유지했고 여러 국가에서 생산됐다.","https://www.media.stellantis.com/es-es/peugeot/press/40-anos-del-peugeot-505-un-coche-mundial-elegante-robusto-y-polivalente"),
+    ("opel",("ascona","아스코나",),"1970년 A형으로 등장해 1975년 B형으로 이어진 승용차 계보이다.","https://www.media.stellantis.com/fr-fr/opel/press/50-ans-de-legendes-les-opel-ascona-b-et-manta-b-des-icones-intemporelles-qui-continuent-d-inspirer"),
+    ("opel",("manta","만타",),"1970년 9월 공개된 4인승 스포츠 쿠페로 1975년 만타 B가 뒤를 이었고 1988년까지 생산되었다.","https://www.media.stellantis.com/em-en/opel/press/the-opel-legend-turns-50-a-fish-called-manta"),
+    ("volvo",("480",),"1985년 공개되고 1986년 생산이 시작된 4인승 스포츠 해치백이다. 볼보의 첫 양산 전륜구동차로 팝업 헤드램프와 가로배치 4기통 엔진을 채택했다.","https://www.volvocars.com/intl/media/press-releases/4B66144C06A24E61/"),
+    ("volvo",("300series","343","345","340","360",),"볼보 300 시리즈는 1976년 343으로 시작되었으며 1979년 5도어 345, 1982년 360이 등장했다.","https://www.volvocars.com/se/media/models/300series/1976/"),
+    ("citroen",("2cv",),"1948년부터 1990년까지 생산된 소형차로 공랭식 2기통 엔진과 독립식 4륜 서스펜션 등 실용적인 설계를 채택했다.","https://www.citroenorigins.com/index.php/fr/vehicule/2cv"),
+    ("fiat",("126","126p",),"1972년 등장한 후륜구동 소형차로 폴란드에서는 1973년부터 126p가 생산되어 2000년까지 이어졌다.","https://www.media.stellantis.com/pl-pl/fiat/press/to-ju%C5%BC-35-lat"),
+    ("fiat",("127",),"1971년 4월 공개된 소형차로 피아트의 전륜구동 소형차 기술을 대표한다.","https://www.media.stellantis.com/gr-el/fiat/press/50-anniversary-fiat-127"),
+    ("hyundai",("santacruz","싼타크루즈",),"미국 시장을 위해 개발한 픽업으로 2021년 7월 미국에서 출시됐다. 2015년 동명 콘셉트카와 양산형은 구분한다.","https://www.hyundai.com/worldwide/en/newsroom/detail/0000000487"),
+    ("renault",("6","r6","르노6",),"1968년 파리 모터쇼에서 소개된 5도어 해치백으로 르노 4의 기술적 토대를 활용했다.","https://theoriginals.renault.com/en/r6"),
+    ("mitsubishi",("starion","스타리온",),"1982년 5월 출시된 후륜구동 스포츠 쿠페로 공기역학적인 웨지형 차체와 터보 엔진이 특징이다.","https://www.mitsubishi-motors.com/jp/company/history/car/"),
+    ("mitsubishi",("cordia","코르디아",),"1982년 3월 출시된 전륜구동 2도어 쿠페로 트레디아와 함께 개발됐다.","https://www.mitsubishi-motors.com/jp/company/history/car/?MID=57"),
+    ("mitsubishi",("tredia","트레디아",),"1982년 3월 출시된 전륜구동 4도어 세단으로 코르디아와 기술적 기반을 공유했다.","https://www.mitsubishi-motors.com/jp/company/history/car/?MID=57"),
+    ("mercedesbenz",("vaneo","바네오",),"2001년 프랑크푸르트 모터쇼에서 공개되고 2002년 봄 판매 계열에 도입된 소형 다목적 밴으로 Vito 및 Viano와 구분된다.","https://media.mercedes-benz.com/en/article/3825e3e2-bac9-4b6b-88b1-0b6b6c8e164a"),
+    ("mercedesbenz",("eqv",),"V-Class 계열의 전기 구동 MPV로 2019년 3월 콘셉트, 같은 해 8월 양산형이 공개됐다.","https://media.mercedes-benz.com/article/ad38f11d-5103-456c-a9f7-a765ef185462"),
+    ("alfaromeo",("montreal","몬트리올",),"1967년 엑스포 콘셉트카를 토대로 1970년 제네바 모터쇼에서 양산형을 공개한 GT 쿠페다. 베르토네 디자인과 2.6L V8이 특징이며 1977년까지 3,925대가 제작됐다.","https://www.media.stellantis.com/de-de/alfa-romeo/press/50-jahre-alfa-romeo-montreal-einzigartiger-gran-turismo-mit-rennsport-genen"),
+    ("triumph",("tr7",),"1975~1981년 생산된 스포츠카로 1978년 스피크에서 캔리로 생산이 이전되고 1980년 솔리헐로 옮겨졌다.","https://www.britishmotormuseum.co.uk/explore/museum-blog/standard-triumph-factory-at-canley"),
+    ("triumph",("spitfire","스핏파이어",),"트라이엄프 스포츠카로 영국 캔리 공장에서 1980년 마지막 스핏파이어가 생산됐다.","https://www.britishmotormuseum.co.uk/explore/museum-blog/standard-triumph-factory-at-canley"),
+    ("triumph",("tr6",),"1969년 1월 공개된 스포츠카로 코번트리 캔리에서 조립됐으며 1976년 생산이 종료됐다.","https://shop.britishmotormuseum.co.uk/products/pod1034277"),
+    ("triumph",("stag","스태그",),"영국 자동차 박물관에는 1977년 최종 생산 스태그가 보존되어 있다.","https://www.britishmotormuseum.co.uk/online-collections"),
+    ("mg",("mgb","mgbgt",),"1962년 등장한 스포츠카로 로드스터에 이어 1965년 GT가 추가됐다. 두 차체의 생산은 1980년까지 이어졌다.","https://www.britishmotormuseum.co.uk/news/celebrate-the-mgbs-60th-birthday-at-the-british-motor-museum"),
+    ("reliant",("scimitarss1","ss1",),"1984년 버밍엄 모터쇼에서 공개된 2인승 오픈 스포츠카로 독립현가장치와 백본 섀시를 채택했다.","https://www.britishmotormuseum.co.uk/online-collections/details-page?row_id=76417800331"),
+    ("mazda",("demio","mazda2","데미오","마쓰다2","2",),"1996년 일본에서 등장한 데미오는 작은 차체의 실내 공간 활용성을 높인 소형차 계보로 2002년 세대교체를 거쳐 해외에서 마쓰다2 명칭을 사용했다.","https://newsroom.mazda.com/en/publicity/release/2006/200610/061004.html"),
+    ("mazda",("axela","mazda3","악셀라","마쓰다3","3",),"2003년 일본에서 출시된 악셀라는 해외에서 마쓰다3로 알려진 소형 승용차 계보이다.","https://www.mazda.com/en/about/history/2000-2004/"),
+    ("mazda",("atenza","mazda6","아텐자","마쓰다6","6",),"2002년 일본에서 출시된 아텐자는 해외에서 마쓰다6로 판매된 중형차 계보이다.","https://www.mazda.com/en/about/history/2000-2004/"),
+    ("mazda",("cx5",),"2012년 등장한 CX-5는 스카이액티브 기술과 코도 디자인을 적용한 크로스오버 SUV 계보다.","https://newsroom.mazda.com/en/publicity/release/2020/202001/200130a.html"),
+    ("subaru",("legacy","레거시",),"레오네의 후속으로 개발되어 1988년 생산을 시작하고 1989년 일본에서 출시됐다.","https://www.subaru.co.jp/en/news/archives/press/2005/05_03_15e.html"),
+    ("subaru",("forester","포레스터",),"1996년 생산을 시작해 1997년 일본에서 판매를 개시한 크로스오버 SUV이다.","https://www.subaru.co.jp/en/news/archives/press/2006/06_02_20e.html"),
+    ("subaru",("impreza","임프레자",),"1992년 출시되어 레거시 및 포레스터와 함께 1990년대 후반 스바루의 주요 승용차 제품군을 구성했다.","https://www.subaru.co.jp/en/ir/library/pdf/ar/ar_1998e.pdf#page=8"),
+)
+for _brand,_keys,_description,_url in _PHASE3_HISTORY_ADDITIONS:
+    for _key in _keys:
+        _FAMILY_LOOKUP.setdefault((_brand,_key),(_description,_url))
+
+
 def enrich_family_history(record,detail):
     if not record:return detail
     brand=record.get('maker_key','')
