@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import gzip
+from base64 import b64encode
 import hashlib
 import html
 import json
@@ -114,13 +115,15 @@ def render(st, root, record=None, *, research_id=None, detail=False):
                 # Local deployments may mount the checkout read-only.
                 pass
         if source is None:
-            # Do not retain decoded image buffers for every visible result card.
-            # Details may use Streamlit's media path when static serving is unavailable.
-            if not detail:
-                return False
+            # A static-serving failure must not hide a verified list thumbnail.
+            # Only this card's bounded, compressed WebP is read; no decoded
+            # image or Streamlit media-manager entry is retained for the list.
             data = _read_photo(directory, photo['pack'], digest)
             if data is None:
                 return False
+            if not detail:
+                source = 'data:image/webp;base64,' + b64encode(data).decode('ascii')
+                data = None
     except (OSError, KeyError, BadZipFile):
         return False
 
