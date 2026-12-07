@@ -75,6 +75,23 @@ def run(c, ic, output=Path("catalog-name-audit")):
     assert c._AV_KNOWN_BRANDS['pgotaiwan']=='TW'
     assert c._AV_KNOWN_BRANDS['pgofrance']=='FR'
     print("Model-specific manufacturer split regression passed",flush=True)
+    # Corporate groups can contain competing brands; do not treat group names
+    # as blanket aliases and preserve unresolved model codes.
+    for key,label,raw,expected in (
+        ('raw-56d88922d62e9d1e','디에이아이엠엘이아르씨에이치아르와이에스엘이아르','G 55 AMG','mercedesbenz'),
+        ('raw-bb4aee997ded14c6','디에이아이엠엘이아르씨에이치아르와이에스엘이아르','DAIMLERCHRYSLER 300C','chrysler'),
+        ('raw-bb4aee997ded14c6','디에이아이엠엘이아르씨에이치아르와이에스엘이아르','DAIMLERCHRYSLER CHEROKEE','jeep'),
+        ('raw-56d88922d62e9d1e','디에이아이엠엘이아르씨에이치아르와이에스엘이아르','DODGE DURANGO','dodge'),
+        ('raw-56d88922d62e9d1e','디에이아이엠엘이아르씨에이치아르와이에스엘이아르','HYMER S820',None),
+        ('raw-48d12c6d4f8af069','재그아 랜드 로버 리미티드','JAGUAR XF SPORTBRAKE','jaguar'),
+        ('raw-48d12c6d4f8af069','재그아 랜드 로버 리미티드','RANGE ROVER EVOQUE','landrover'),
+        ('raw-48d12c6d4f8af069','재그아 랜드 로버 리미티드','90',None),
+        ('raw-9e70ced7c4640c3b','에이엠시 지프','CJ-7','jeep'),
+        ('raw-9e70ced7c4640c3b','에이엠시 지프','PACER','amc'),
+        ('raw-unrelated','재그아 랜드 로버 리미티드','XE',None),
+    ):
+        assert c._av32_group_marque(key,label,raw)==expected,(key,label,raw,expected)
+    print("Corporate-group marque separation regressions passed",flush=True)
     counts = Counter()
     samples = defaultdict(list)
     maker_inventory = Counter()
@@ -254,7 +271,7 @@ def run(c, ic, output=Path("catalog-name-audit")):
                     emit("missing_source_identity","source",row)
                 if not raw and not ko:
                     emit("missing_source_model","source",row)
-                split_expected=c._av30_split_maker(source_maker,source_label,raw,ko)
+                split_expected=(c._av30_split_maker(source_maker,source_label,raw,ko) or c._av32_group_marque(source_maker,source_label,raw))
                 if split_expected:
                     counts['model_split_source_rows'] += 1
                     if brand==split_expected:
