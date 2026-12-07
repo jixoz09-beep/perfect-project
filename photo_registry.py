@@ -1,13 +1,15 @@
 """Read-only catalogue for photos with confirmed identity and display rights."""
 from __future__ import annotations
 
-import base64
 import gzip
+import hashlib
 import html
 import json
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
@@ -45,8 +47,41 @@ def _valid_url(url):
         return False
 
 
+def _read_photo(directory, pack, digest):
+    name = digest + '.webp'
+    with ZipFile(directory / pack) as archive:
+        if archive.getinfo(name).file_size > _MAX_IMAGE_BYTES:
+            return None
+        data = archive.read(name)
+    if hashlib.sha256(data).hexdigest() != digest:
+        return None
+    return data
+
+
+def _static_photo(directory, pack, digest):
+    root = directory.parent
+    target = root / 'static' / 'vehicle-photos' / (digest + '.webp')
+    if not target.is_file():
+        data = _read_photo(directory, pack, digest)
+        if data is None:
+            return None
+        target.parent.mkdir(parents=True, exist_ok=True)
+        scratch = root / '.autoverse-runtime'
+        scratch.mkdir(exist_ok=True)
+        temporary = None
+        try:
+            with NamedTemporaryFile(dir=scratch, delete=False) as output:
+                temporary = Path(output.name)
+                output.write(data)
+            os.replace(temporary, target)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+    return 'app/static/vehicle-photos/' + target.name
+
+
 def render(st, root, record=None, *, research_id=None, detail=False):
-    """Read one photo for the visible card, with no cache of image bytes."""
+    """Serve verified WebP files separately from the card markup."""
     directory, index = _read_index(root)
     if research_id is not None:
         digest = index.get('research', {}).get(research_id)
@@ -69,21 +104,31 @@ def render(st, root, record=None, *, research_id=None, detail=False):
         return False
     if not all(_valid_url(photo[k]) for k in ('page', 'license_url')):
         return False
+    source = None
+    data = None
     try:
-        with ZipFile(directory / photo['pack']) as archive:
-            name = digest + '.webp'
-            if archive.getinfo(name).file_size > _MAX_IMAGE_BYTES:
+        if st.get_option('server.enableStaticServing'):
+            try:
+                source = _static_photo(directory, photo['pack'], digest)
+            except OSError:
+                # Local deployments may mount the checkout read-only.
+                pass
+        if source is None:
+            data = _read_photo(directory, photo['pack'], digest)
+            if data is None:
                 return False
-            data = base64.b64encode(archive.read(name)).decode('ascii')
     except (OSError, KeyError, BadZipFile):
         return False
 
     label = html.escape(photo['label'], quote=True)
-    st.html(
-        f'<img src="data:image/webp;base64,{data}" alt="{label}" '
-        f'width="{int(photo["width"])}" height="{int(photo["height"])}" loading="lazy" decoding="async" '
-        'style="display:block;width:100%;height:auto;object-fit:contain;border-radius:.35rem">'
-    )
+    if source is None:
+        st.image(data, width='stretch')
+    else:
+        st.html(
+            f'<img src="{source}" alt="{label}" '
+            f'width="{int(photo["width"])}" height="{int(photo["height"])}" loading="lazy" decoding="async" '
+            'style="display:block;width:100%;height:auto;object-fit:contain;border-radius:.35rem">'
+        )
     credit = html.escape(photo['author'])
     licence = html.escape(photo['license'])
     page = html.escape(photo['page'], quote=True)

@@ -7,7 +7,7 @@ st.set_page_config(page_title="AUTOVERSE · 자동차 탐색·제작·주행", p
 
 ROOT = Path(__file__).resolve().parent
 MEDIA = "https://raw.githubusercontent.com/jixoz09-beep/perfect-project/168d26a628934133ee7976895bd0b4efd0c046c9/"
-BOOT_REV = "lazy-home-v2-autoplay"
+BOOT_REV = "lazy-home-v3-static-photos"
 if st.session_state.get("_av_boot_revision") != BOOT_REV:
     st.session_state["_av_boot_revision"] = BOOT_REV
     st.session_state["_av_page"] = "home"

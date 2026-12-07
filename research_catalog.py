@@ -5,6 +5,7 @@ from functools import lru_cache
 import hashlib
 import math
 import re
+from threading import Lock
 from urllib.parse import urlsplit
 
 import classic_research as cr
@@ -76,12 +77,19 @@ class IntegratedCatalog:
         self._observations={}
         self._groups={}
         self._built=False
+        self._build_lock=Lock()
 
     def __getattr__(self,key):
         return getattr(self.base,key)
 
     def _build(self):
         if self._built:return
+        with self._build_lock:
+            if not self._built:
+                self._build_index()
+                self._built=True
+
+    def _build_index(self):
         grouped=defaultdict(list)
         for row in self.rows:
             if not is_vehicle(row):continue
@@ -96,7 +104,6 @@ class IntegratedCatalog:
             if not key[2]:continue
             grouped[key].append(row)
         if not grouped:
-            self._built=True
             return
         # Exact name and manufacturer only; never merge based on approximate spelling.
         wanted={key[:2] for key in grouped if key[1]}
@@ -132,6 +139,10 @@ class IntegratedCatalog:
                         existing[(country,maker,name)].add((gid,first,last))
                         group_ids[vid]=gid
                         representatives.setdefault(gid,vid)
+        linked=defaultdict(list)
+        linked_periods={}
+        cards={}
+        observations={}
         raw_by_id={r[cr.ID]:r for r in self.rows}
         support=defaultdict(list)
         for row in self.rows:
@@ -159,8 +170,8 @@ class IntegratedCatalog:
             for r in rs:observations.extend(support.get(r[cr.ID],()))
             if len(candidates)==1:
                 gid=next(iter(candidates))
-                self._linked[gid].extend(observations)
-                self._linked_periods.setdefault(gid,set()).update(historic_calendar_years(rs))
+                linked[gid].extend(observations)
+                linked_periods.setdefault(gid,set()).update(historic_calendar_years(rs))
                 continue
             # Multiple possible canonical identities are not invented as another vehicle.
             if len(candidates)>1:
@@ -180,18 +191,21 @@ class IntegratedCatalog:
                   'linked_record_count':len(observations),'research_provisional':True,
                   'photo_research_ids':dict(photo_research_ids),
                   'calendar_years':historic_calendar_years(rs), 'documented_years':tuple(years)}
-            self._cards[ident]=(card,tuple(years))
-            self._observations[ident]=observations
+            cards[ident]=(card,tuple(years))
+            observations[ident]=observations
         for gid,years in explicit_periods.items():
-            self._linked_periods.setdefault(gid,set()).update(years)
-        for gid,years in self._linked_periods.items():
+            linked_periods.setdefault(gid,set()).update(years)
+        for gid,years in linked_periods.items():
             vid=representatives.get(gid)
             if vid is None or not years:continue
             card=self.base.vehicle(vid)
             if not card:continue
-            self._cards.setdefault('period:'+gid,({**card,'av_group':gid,'period_extension':True},tuple(sorted(years))))
+            cards.setdefault('period:'+gid,({**card,'av_group':gid,'period_extension':True},tuple(sorted(years))))
+        self._linked=linked
+        self._linked_periods=linked_periods
+        self._cards=cards
+        self._observations=observations
         self._groups=group_ids
-        self._built=True
 
     def _extra(self,query='',year=None,countries=None,maker=None,strict=False,unknown=False):
         if strict:return []

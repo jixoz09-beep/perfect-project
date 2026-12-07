@@ -46,7 +46,7 @@ def _catalog_deployment_revision():
   except OSError:pass
  return (configured or '', CATALOG_PATH.stat().st_mtime_ns, tuple(revision))
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(show_spinner=False, max_entries=1)
 def _catalog_runtime(data_revision):
     spec = importlib.util.spec_from_file_location("autoverse_catalog_snapshot", CATALOG_PATH)
     module = importlib.util.module_from_spec(spec)
