@@ -92,6 +92,20 @@ def run(c, ic, output=Path("catalog-name-audit")):
     ):
         assert c._av32_group_marque(key,label,raw)==expected,(key,label,raw,expected)
     print("Corporate-group marque separation regressions passed",flush=True)
+    for key,label,raw,expected in (
+        ('raw-cf893fc7f66611f4','데임러','DOUBLE SIX VANDEN PLAS','daimler'),
+        ('raw-cf893fc7f66611f4','데임러','G 500',None),
+        ('raw-cf893fc7f66611f4','데임러','JAGUAR SOVEREIGN',None),
+        ('raw-bb714db371600102','브리티시 모터 코퍼레이션','Austin-Healey 3000','austinhealey'),
+        ('raw-bb714db371600102','브리티시 모터 코퍼레이션','Morris Oxford','morris'),
+        ('raw-bb714db371600102','브리티시 모터 코퍼레이션','BMC ADO16',None),
+        ('raw-c94d0493a9044cd3','에스에이엘이이엔','SALEEN S7','saleen'),
+        ('raw-1d2bba5d0b809383','반드','EQUIPE','bond'),
+        ('raw-0f12541afcce175f','애크세스','AX 600 4WD','accessmotor'),
+        ('raw-unrelated','데임러','SOVEREIGN',None),
+    ):
+        assert c._av33_recover(key,label,raw)==expected,(key,label,raw,expected)
+    print("Source-scoped marque recovery regressions passed",flush=True)
     counts = Counter()
     samples = defaultdict(list)
     maker_inventory = Counter()
