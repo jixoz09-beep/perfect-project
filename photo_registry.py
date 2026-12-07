@@ -55,6 +55,12 @@ def render(st, root, record=None, *, research_id=None, detail=False):
         digest = index.get('vehicles', {}).get(record.get('vehicle_id', '') + ':' + year)
         if not digest and record.get('av_group'):
             digest = index.get('groups', {}).get(record['av_group'] + ':' + year)
+        if not digest:
+            research = index.get('research', {})
+            matches = {research[key] for key in record.get('photo_research_ids', {}).get(year, ())
+                       if key in research}
+            if len(matches) == 1:
+                digest = next(iter(matches))
     else:
         return False
 

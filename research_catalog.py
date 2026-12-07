@@ -167,12 +167,18 @@ class IntegratedCatalog:
                 continue
             ident='AVHIST-'+hashlib.sha256(repr((country,maker,key)).encode()).hexdigest()[:24]
             display_model=self.base.normalize_catalog_model(brand, '', label(raw,ko,maker_raw,display), raw, display)
+            photo_research_ids = defaultdict(list)
+            for record in rs:
+                evidence_year = cr.year_num(value(record, cr.YEAR))
+                if evidence_year is not None:
+                    photo_research_ids[str(evidence_year)].append(value(record, cr.ID))
             card={'vehicle_id':ident,'maker_key':brand,'maker_ko':display,'origin_code':country,
                   'model_ko':display_model,'raw_model':raw,'year':years[0] if years else None,
                   'year_kind':'recorded','source_kind':'historical','av_root':key,'av_group':ident,
                   'av_body':'','kept_gen':'','kept_face':'','first_year':years[0] if years else None,
                   'last_year':years[-1] if years else None,'known_year_count':len(years),
                   'linked_record_count':len(observations),'research_provisional':True,
+                  'photo_research_ids':dict(photo_research_ids),
                   'calendar_years':historic_calendar_years(rs), 'documented_years':tuple(years)}
             self._cards[ident]=(card,tuple(years))
             self._observations[ident]=observations
