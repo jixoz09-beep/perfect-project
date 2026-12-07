@@ -6461,37 +6461,7 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-recovery-r31'
 # https://www.jeep.com/history/1970s.html
 # https://www.jeep.com/history/1980s.html
 _AV32_DC_KEYS=frozenset(('raw-56d88922d62e9d1e','raw-bb4aee997ded14c6'))
-_AV32_DC_MB=re.compile(r'^(?:(?:A|B|C|CL|CLK|CLS|E|G|ML|S|SL|SLK)\s*\d{2,3}(?:\s*(?:AMG|KOMPRESS?SOR|KOMPRESSSOR|LIMO|\(J\)))*|(?:190|200|220)\s*E|300\s*D|VIANO)
-_AV32_DC_CHRYSLER=re.compile(r'^(?:CH?RYSLER\s+)?(?:300\s*C|SEBRING|(?:GRAND\s+)?VOYAGER)$',re.I)
-_AV32_DC_JEEP=re.compile(r'^(?:JEEP\s+)?(?:CHEROKEE|TJ|XJ)$',re.I)
-_AV32_JLR_JAG=re.compile(r'^(?:JAGUAR\s+)?(?:F[- ]TYPE|F[- ]PACE|XE|XF(?:\s+SPORTBRAKE(?:\s+2\.2 I4 DIESEL)?)?|XJ)$',re.I)
-_AV32_JLR_LR=re.compile(r'^(?:LAND\s+ROVER\s+)?(?:DEFENDER|FREELANDER|EVOQUE|RANGE\s+ROVER(?:\s+(?:EVOQUE|SPORT?))?)$',re.I)
-_AV32_AMC_JEEP=re.compile(r'^(?:JEEP\s+)?(?:CJ[- ]?[57]|C7J|CHIEF\s+CHEROKEE|GRAND\s+CHEROKEE|(?:LAREDO\s+)?CJ7|WAGONEER|YJ\s+WRANGLER)$',re.I)
-_AV32_AMC_CAR=re.compile(r'^(?:EAGLE|PACER|SPIRIT)$',re.I)
-def _av32_group_marque(source_maker,display_name,raw_model):
-    key=str(source_maker).casefold()
-    label=_av14_key(display_name)
-    raw=' '.join(str(raw_model or '').strip().upper().split())
-    if key in _AV32_DC_KEYS and label==_av14_key('디에이아이엠엘이아르씨에이치아르와이에스엘이아르'):
-        raw=re.sub(r'^DAIMLERCHRYSLER\s+','',raw)
-        if _AV32_DC_MB.fullmatch(raw):return 'mercedesbenz'
-        if _AV32_DC_CHRYSLER.fullmatch(raw):return 'chrysler'
-        if _AV32_DC_JEEP.fullmatch(raw):return 'jeep'
-        if raw in ('DODGE CHARGER SRT 8','DODGE DURANGO'):return 'dodge'
-    if key=='raw-48d12c6d4f8af069' and label==_av14_key('재그아 랜드 로버 리미티드'):
-        if _AV32_JLR_JAG.fullmatch(raw):return 'jaguar'
-        if _AV32_JLR_LR.fullmatch(raw):return 'landrover'
-    if key=='raw-9e70ced7c4640c3b' and label==_av14_key('에이엠시 지프'):
-        if _AV32_AMC_JEEP.fullmatch(raw):return 'jeep'
-        if _AV32_AMC_CAR.fullmatch(raw):return 'amc'
-    return None
-_AV32_PRE_CHOOSE=_av14_choose_brand
-def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
-    prior=_AV32_PRE_CHOOSE(source_maker,display_name,raw_model,model_ko)
-    if prior:return prior
-    return _av32_group_marque(source_maker,display_name,raw_model)
-_AV_V9_IDENTITY_VERSION += '-corporate-marque-recovery-r32'
-,re.I)
+_AV32_DC_MB=re.compile(r'^(?:(?:A|B|C|CL|CLK|CLS|E|G|ML|S|SL|SLK)\s*\d{2,3}(?:\s*(?:AMG|KOMPRESS?SOR|KOMPRESSSOR|LIMO|\(J\)))*|(?:190|200|220)\s*E|300\s*D|VIANO)$',re.I)
 _AV32_DC_CHRYSLER=re.compile(r'^(?:CH?RYSLER\s+)?(?:300\s*C|SEBRING|(?:GRAND\s+)?VOYAGER)$',re.I)
 _AV32_DC_JEEP=re.compile(r'^(?:JEEP\s+)?(?:CHEROKEE|TJ|XJ)$',re.I)
 _AV32_JLR_JAG=re.compile(r'^(?:JAGUAR\s+)?(?:F[- ]TYPE|F[- ]PACE|XE|XF(?:\s+SPORTBRAKE(?:\s+2\.2 I4 DIESEL)?)?|XJ)$',re.I)
