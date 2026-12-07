@@ -410,7 +410,8 @@ def show():
       st.info('현재 수록 자료에서 선택한 조건에 맞는 기록을 찾지 못했습니다. 해당 시기에 자동차가 없었다는 뜻은 아닙니다. 연도·국가·제조사 조건을 확인해 주세요.')
       if strict and not sale_scope:st.caption('확인된 모델 연식만 켜면 생산 기간·제작연도·공개연도 자료는 제외됩니다.')
       if choice=='@map' and not countries:st.caption('이 역사 국가에 대응하는 제조사 국적은 아직 연결되지 않았습니다. 국가 목록이나 이름 검색을 이용할 수 있습니다.')
-     show_legacy_photos=st.checkbox('기존 사진도 목록에 표시',value=False,key='av_legacy_card_photos',help='검증된 사진은 항상 표시합니다. 기존 사진과 상세 자료는 자세히 보기에서 확인할 수 있습니다.')
+     # Show available photos by default; no detail-page or checkbox requirement.
+     # Keep the existing 18-card pagination and prefer browser-side URL delivery.
      for start in range(0,len(result['rows']),3):
       cols=st.columns(3)
       for col,record in zip(cols,result['rows'][start:start+3]):
@@ -418,16 +419,34 @@ def show():
         with st.container(border=True):
          if not render_verified_photo(st,ROOT,record):
           verified_photo=photo_for(record)
-          if verified_photo:
-           render_remote_photo(verified_photo)
-          elif show_legacy_photos:
-           # Explicitly requested legacy thumbnails only. Do not fetch the
-           # entire history/specification payload to decide whether to draw a card.
+          shown=bool(verified_photo and render_remote_photo(verified_photo))
+          if not shown:
            chosen_photo=None if record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
-           if chosen_photo:st.image(chosen_photo,width='stretch')
-           else:st.markdown('<div class="photo-pending">상세 보기에서 사진 확인</div>',unsafe_allow_html=True)
-          else:
-           st.markdown('<div class="photo-pending">상세 보기에서 사진 확인</div>',unsafe_allow_html=True)
+           if chosen_photo:
+            if isinstance(chosen_photo,str) and chosen_photo.startswith('https://'):
+             shown=render_remote_photo({'url':chosen_photo})
+            else:
+             st.image(chosen_photo,width='stretch')
+             shown=True
+          if not shown and not record.get('research_provisional') and not record.get('verified_timeline'):
+           # Try only this exact vehicle's photo metadata, never build the full
+           # group details/history/specification payload for every visible card.
+           try:
+            photo_detail=catalog.load_details(record['vehicle_id'])
+            for photo in photo_detail.get('photos',()):
+             if not isinstance(photo,dict):continue
+             location=catalog.photo_location(photo)
+             if not location:continue
+             if location.startswith('https://'):
+              shown=render_remote_photo({**photo,'url':location})
+             else:
+              st.image(location,width='stretch')
+              shown=True
+             if shown:break
+           except (OSError,ValueError,KeyError,json.JSONDecodeError):
+            pass
+          if not shown:
+           st.markdown('<div class="photo-pending">자동차 사진 준비 중</div>',unsafe_allow_html=True)
          st.markdown('<div class="car-meta">'+html.escape(record['maker_ko'])+' · '+html.escape(catalog.country_name(record['origin_code']))+'</div><div class="car-title">'+html.escape(record['model_ko'])+'</div>',unsafe_allow_html=True)
          tags=[catalog.identity_year_label(record),*catalog.identity_badges(record)]
          if record.get('calendar_basis'):tags.append(record['calendar_basis'])
