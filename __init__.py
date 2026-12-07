@@ -33,7 +33,9 @@ def _navigation(page):
 
 
 def run():
-    css = text("site.css").replace("__SITE_BACKGROUND__", data_url("site-background.webp", "image/webp"))
+    # A CSS color/gradient is enough while exploring; avoid attaching a large
+    # encoded background to every rerun of the catalogue.
+    css = text("site.css").replace("__SITE_BACKGROUND__", "")
     st.html(f"<style>{css}</style>")
 
     page = st.session_state.get("_av_page", HOME)

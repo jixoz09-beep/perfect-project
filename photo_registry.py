@@ -20,7 +20,7 @@ _DIGEST = re.compile(r'[0-9a-f]{64}\Z')
 _MAX_IMAGE_BYTES = 220_000
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=1)
 def _index(path, revision):
     with gzip.open(path, 'rt', encoding='utf-8') as manifest:
         index = json.load(manifest)
@@ -114,6 +114,10 @@ def render(st, root, record=None, *, research_id=None, detail=False):
                 # Local deployments may mount the checkout read-only.
                 pass
         if source is None:
+            # Do not retain decoded image buffers for every visible result card.
+            # Details may use Streamlit's media path when static serving is unavailable.
+            if not detail:
+                return False
             data = _read_photo(directory, photo['pack'], digest)
             if data is None:
                 return False

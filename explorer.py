@@ -109,6 +109,19 @@ def show():
     from timeline_rules import photo_for
     from photo_registry import render as render_verified_photo
 
+    def render_remote_photo(photo):
+        # Send URLs to the browser; avoid server-side media storage and image decoding.
+        url=photo.get('url','')
+        if not isinstance(url,str) or not url.startswith('https://'):
+            return False
+        safe=html.escape(url,quote=True)
+        label=html.escape(str(photo.get('caption_ko') or '자동차 사진'),quote=True)
+        st.html(f'<img src="{safe}" alt="{label}" loading="lazy" decoding="async" style="display:block;width:100%;height:auto;object-fit:contain;border-radius:.35rem">')
+        if photo.get('caption_ko'):st.caption(photo['caption_ko'])
+        if photo.get('source_page'):st.link_button('사진 원본',photo['source_page'])
+        if photo.get('license_url'):st.link_button('이용 허가',photo['license_url'])
+        return True
+
 
     def research_browser(vehicle=None):
         _, manifest = catalog.research_manifest()
@@ -211,8 +224,7 @@ def show():
       verified_photo=None if added_photo else photo_for(record)
       chosen_photo=None if added_photo or verified_photo or record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
       if verified_photo:
-       st.image(verified_photo['url'],caption=verified_photo['caption_ko'],width='stretch')
-       st.markdown('[사진 원본]('+verified_photo['source_page']+') · [이용 허가]('+verified_photo['license_url']+')')
+       render_remote_photo(verified_photo)
       elif chosen_photo:st.image(chosen_photo,width='stretch')
       elif not added_photo:
        if not locations:st.markdown('<div class="detail-pending">자동차 사진을 준비하고 있습니다.</div>',unsafe_allow_html=True)
@@ -398,30 +410,24 @@ def show():
       st.info('현재 수록 자료에서 선택한 조건에 맞는 기록을 찾지 못했습니다. 해당 시기에 자동차가 없었다는 뜻은 아닙니다. 연도·국가·제조사 조건을 확인해 주세요.')
       if strict and not sale_scope:st.caption('확인된 모델 연식만 켜면 생산 기간·제작연도·공개연도 자료는 제외됩니다.')
       if choice=='@map' and not countries:st.caption('이 역사 국가에 대응하는 제조사 국적은 아직 연결되지 않았습니다. 국가 목록이나 이름 검색을 이용할 수 있습니다.')
+     show_legacy_photos=st.checkbox('기존 사진도 목록에 표시',value=False,key='av_legacy_card_photos',help='검증된 사진은 항상 표시합니다. 기존 사진과 상세 자료는 자세히 보기에서 확인할 수 있습니다.')
      for start in range(0,len(result['rows']),3):
       cols=st.columns(3)
       for col,record in zip(cols,result['rows'][start:start+3]):
        with col:
         with st.container(border=True):
          if not render_verified_photo(st,ROOT,record):
-          thumbnail_photo={}
-          try:
-           extra=catalog.load_details(record['vehicle_id']);photos=extra.get('photos',[]);thumbnail_photo=photos[0] if photos and isinstance(photos[0],dict) else {};thumbnail=catalog.photo_location(thumbnail_photo) if thumbnail_photo else None
-          except (ValueError,OSError,json.JSONDecodeError):thumbnail=None
           verified_photo=photo_for(record)
-          candidates=_photo_candidates_for(record) if not thumbnail and not record.get('scope') and not record.get('research_provisional') and not record.get('verified_timeline') else []
-          chosen_photo=None if record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
           if verified_photo:
-           st.image(verified_photo['url'],caption=verified_photo['caption_ko'],width='stretch')
-           st.markdown('[원본]('+verified_photo['source_page']+') · [이용 허가]('+verified_photo['license_url']+')')
-          elif chosen_photo:st.image(chosen_photo,width='stretch')
-          elif thumbnail:
-           st.image(thumbnail,caption=thumbnail_photo.get('caption_ko') or None,width='stretch')
-           if thumbnail_photo.get('source_page'):st.markdown('[사진 원본]('+thumbnail_photo['source_page']+')')
-           if thumbnail_photo.get('license_url'):st.markdown('[사진 이용 허가]('+thumbnail_photo['license_url']+')')
-          elif candidates:
-           st.markdown('<div class="photo-pending">사진 후보 확인 중</div>',unsafe_allow_html=True)
-          else:st.markdown('<div class="photo-pending">사진 준비 중</div>',unsafe_allow_html=True)
+           render_remote_photo(verified_photo)
+          elif show_legacy_photos:
+           # Explicitly requested legacy thumbnails only. Do not fetch the
+           # entire history/specification payload to decide whether to draw a card.
+           chosen_photo=None if record.get('research_provisional') or record.get('verified_timeline') else _card_photo(record)
+           if chosen_photo:st.image(chosen_photo,width='stretch')
+           else:st.markdown('<div class="photo-pending">상세 보기에서 사진 확인</div>',unsafe_allow_html=True)
+          else:
+           st.markdown('<div class="photo-pending">상세 보기에서 사진 확인</div>',unsafe_allow_html=True)
          st.markdown('<div class="car-meta">'+html.escape(record['maker_ko'])+' · '+html.escape(catalog.country_name(record['origin_code']))+'</div><div class="car-title">'+html.escape(record['model_ko'])+'</div>',unsafe_allow_html=True)
          tags=[catalog.identity_year_label(record),*catalog.identity_badges(record)]
          if record.get('calendar_basis'):tags.append(record['calendar_basis'])

@@ -1,5 +1,6 @@
 """Low-memory launcher: do not restore the application package on the home page."""
 from pathlib import Path
+import gc
 import streamlit as st
 
 st.set_page_config(page_title="AUTOVERSE · 자동차 탐색·제작·주행", page_icon="🚘",
@@ -7,17 +8,19 @@ st.set_page_config(page_title="AUTOVERSE · 자동차 탐색·제작·주행", p
 
 ROOT = Path(__file__).resolve().parent
 MEDIA = "https://raw.githubusercontent.com/jixoz09-beep/perfect-project/168d26a628934133ee7976895bd0b4efd0c046c9/"
-BOOT_REV = "lazy-home-v3-static-photos"
+BOOT_REV = "lazy-home-v4-bounded-catalog"
 if st.session_state.get("_av_boot_revision") != BOOT_REV:
     st.session_state["_av_boot_revision"] = BOOT_REV
     st.session_state["_av_page"] = "home"
     # Play once when this browser session first opens the lightweight home.
     st.session_state["_av_intro_requested"] = True
+    gc.collect()
 
 def enter(page):
     st.session_state["_av_page"] = page
     st.session_state["_av_home_visited"] = True
     st.session_state["_av_intro_requested"] = False
+    gc.collect()
 
 if st.session_state.get("_av_page", "home") == "home":
     # The opening images and movie are delivered directly to the browser.

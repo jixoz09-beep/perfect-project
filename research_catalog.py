@@ -142,7 +142,7 @@ class IntegratedCatalog:
         linked=defaultdict(list)
         linked_periods={}
         cards={}
-        observations={}
+        observations_by_id={}
         raw_by_id={r[cr.ID]:r for r in self.rows}
         support=defaultdict(list)
         for row in self.rows:
@@ -192,7 +192,7 @@ class IntegratedCatalog:
                   'photo_research_ids':dict(photo_research_ids),
                   'calendar_years':historic_calendar_years(rs), 'documented_years':tuple(years)}
             cards[ident]=(card,tuple(years))
-            observations[ident]=observations
+            observations_by_id[ident]=observations
         for gid,years in explicit_periods.items():
             linked_periods.setdefault(gid,set()).update(years)
         for gid,years in linked_periods.items():
@@ -204,7 +204,7 @@ class IntegratedCatalog:
         self._linked=linked
         self._linked_periods=linked_periods
         self._cards=cards
-        self._observations=observations
+        self._observations=observations_by_id
         self._groups=group_ids
 
     def _extra(self,query='',year=None,countries=None,maker=None,strict=False,unknown=False):
