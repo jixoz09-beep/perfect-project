@@ -5331,6 +5331,24 @@ _AV_V9_IDENTITY_VERSION += '-explicit-latin-prefixes'
 # https://en.yutong.com/about/about-yutong/
 # https://www.neoplan.com/global/en/
 _AV19_AUDITED_MAKER_FIELDS = {
+    # https://groupe-pilote.com/en/our-expertise/the-groups-sites/
+    ("raw-2745b58714f9454b","엠오오브이이오"): ("mooveo","FR","무베오","Mooveo"), # 48 unresolved observations, audit 16020841562
+    # https://www.sor.cz/en/spolecnost/o-nas/
+    ("raw-1e52933c52e7904c","소 엘아이비씨에이치에이브이와이"): ("sor","CZ","SOR","SOR Libchavy"), # 33 unresolved observations, audit 16020841562
+    # https://www.polaris.com/en-us/history-timeline/
+    ("raw-eaa6a0410f2c7a8d","비크터이"): ("victory","US","빅토리","Victory Motorcycles"), # 29 unresolved observations, audit 16020841562
+    # https://bcsagri.com/en-001/brochures/
+    ("raw-791440d02bc52509","비씨에스"): ("bcs","IT","BCS","BCS"), # 28 unresolved observations, audit 16020841562
+    # https://wildaxmotorhomes.com/our-story
+    ("raw-c82ea388488cc579","더블유아이엘디에이엑스"): ("wildax","GB","와일드액스","WildAx"), # 27 unresolved observations, audit 16020841562
+    # https://www.goupil-ev.com/en/about-goupil/our-story
+    ("raw-b1b52f8c460e2611","구펄"): ("goupil","FR","구필","Goupil"), # 27 unresolved observations, audit 16020841562
+    # https://news.brp.com/news-releases/news-release-details/can-am-marks-50-years-innovation-rebellion-and-legendary/
+    ("raw-a09d9ef17896ce12","비아르피"): ("canam","CA","캔암","Can-Am"), # 31 unresolved observations, audit 16020841562
+    # https://jamaica.landrover.com/explore-land-rover/range-rover-classic/overview
+    ("raw-4cb89186c80c6e8c","레인지로버"): ("landrover","GB","랜드로버","Land Rover"), # 107 unresolved observations, audit 16020841562
+    # https://jamaica.landrover.com/explore-land-rover/range-rover-classic/overview
+    ("raw-0bb3e7729d2444f4","아르에이엔지이아르오브이이아르"): ("landrover","GB","랜드로버","Land Rover"), # 57 unresolved observations, audit 16020841562
     # https://www.corporate-rapido.com/en/recreational-vehicle_our-brands_pla.phtml
     ("raw-d1584678f7f5d4dd","프라"): ("pla","IT","P.L.A.","P.L.A."), # 78 unresolved source records in audit 16009381036
     # https://www.sec.gov/Archives/edgar/data/1537332/000153733212000001/xslFormDX01/primary_doc.xml
@@ -6396,3 +6414,36 @@ _av19_prefixes.cache_clear()
 _av19_prefix_patterns.cache_clear()
 _av19_compact_patterns.cache_clear()
 _AV_V9_IDENTITY_VERSION += '-model-specific-maker-recovery-r30'
+
+# R31: distinguish snow grooming machines from Setra buses and Chinese
+# Segway Powersports vehicles from the older Segway personal transporters.
+_AV31_MAKERS={
+    'kaessbohrer':('DE','케스보러','Kässbohrer'),
+    'segwaypowersports':('CN','세그웨이 파워스포츠','Segway Powersports'),
+}
+for _b,(_origin,_ko,_en) in _AV31_MAKERS.items():
+    _AV_KNOWN_BRANDS.setdefault(_b,_origin)
+    _AV_MAKER_NAMES.setdefault(_b,_ko)
+    _AV_DISPLAY_BRANDS.setdefault(_b,_ko)
+    _AV_GLOBAL_MODEL_PREFIXES.setdefault(_b,[]).append(_en)
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_en),set()).add(_b)
+    _AV19_BRAND_KEYS.setdefault(_av_v10_token(_en),_b)
+    _AV19_BRAND_KEYS.setdefault(_av_v10_token(_ko),_b)
+_AV31_PRE_CHOOSE=_av14_choose_brand
+def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
+    prior=_AV31_PRE_CHOOSE(source_maker,display_name,raw_model,model_ko)
+    if prior:return prior
+    pair=(str(source_maker).casefold(),_av14_key(display_name))
+    raw=str(raw_model or '').strip()
+    # https://www.kaessbohrerag.com/ueber-kaessbohrer/unternehmen/historie
+    if pair==('raw-b63c7f78a762ad76',_av14_key('케이에이이에스에스비오에이치아르이아르')):
+        if re.match(r'(?i)^(?:PB|PIBU)\s+(?:\d|Canyon|Paana)',raw):return 'kaessbohrer'
+    # https://cn.segwaypowersports.com/product/AT5.htm
+    # https://www.segwaypowersports.com/service/contact-us.htm
+    if pair==('raw-91e7c3971fb63af9',_av14_key('세그에이')):
+        if re.match(r'(?i)^(?:SEGWAY\s+)?(?:AT[0-9]|UT[0-9]|SNARLER\b|FUG[EL]{2}MAN\b|(?:SUPER\s+)?VILLAIN\b)',raw):return 'segwaypowersports'
+    return None
+_av19_prefixes.cache_clear()
+_av19_prefix_patterns.cache_clear()
+_av19_compact_patterns.cache_clear()
+_AV_V9_IDENTITY_VERSION += '-audited-maker-recovery-r31'
