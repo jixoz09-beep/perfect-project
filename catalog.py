@@ -6461,7 +6461,7 @@ _AV_V9_IDENTITY_VERSION += '-audited-maker-recovery-r31'
 # https://www.jeep.com/history/1970s.html
 # https://www.jeep.com/history/1980s.html
 _AV32_DC_KEYS=frozenset(('raw-56d88922d62e9d1e','raw-bb4aee997ded14c6'))
-_AV32_DC_MB=re.compile(r'^(?:(?:A|B|C|CL|CLK|CLS|E|G|ML|S|SL|SLK)\s*\d{3}(?:\s*(?:AMG|KOMPRESS?SOR|KOMPRESSSOR|LIMO|\(J\)))*|(?:190|200|220)\s*E|300\s*D|VIANO)$',re.I)
+_AV32_DC_MB=re.compile(r'^(?:(?:A|B|C|CL|CLK|CLS|E|G|ML|S|SL|SLK)\s*\d{2,3}(?:\s*(?:AMG|KOMPRESS?SOR|KOMPRESSSOR|LIMO|\(J\)))*|(?:190|200|220)\s*E|300\s*D|VIANO)
 _AV32_DC_CHRYSLER=re.compile(r'^(?:CH?RYSLER\s+)?(?:300\s*C|SEBRING|(?:GRAND\s+)?VOYAGER)$',re.I)
 _AV32_DC_JEEP=re.compile(r'^(?:JEEP\s+)?(?:CHEROKEE|TJ|XJ)$',re.I)
 _AV32_JLR_JAG=re.compile(r'^(?:JAGUAR\s+)?(?:F[- ]TYPE|F[- ]PACE|XE|XF(?:\s+SPORTBRAKE(?:\s+2\.2 I4 DIESEL)?)?|XJ)$',re.I)
@@ -6491,3 +6491,101 @@ def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
     if prior:return prior
     return _av32_group_marque(source_maker,display_name,raw_model)
 _AV_V9_IDENTITY_VERSION += '-corporate-marque-recovery-r32'
+,re.I)
+_AV32_DC_CHRYSLER=re.compile(r'^(?:CH?RYSLER\s+)?(?:300\s*C|SEBRING|(?:GRAND\s+)?VOYAGER)$',re.I)
+_AV32_DC_JEEP=re.compile(r'^(?:JEEP\s+)?(?:CHEROKEE|TJ|XJ)$',re.I)
+_AV32_JLR_JAG=re.compile(r'^(?:JAGUAR\s+)?(?:F[- ]TYPE|F[- ]PACE|XE|XF(?:\s+SPORTBRAKE(?:\s+2\.2 I4 DIESEL)?)?|XJ)$',re.I)
+_AV32_JLR_LR=re.compile(r'^(?:LAND\s+ROVER\s+)?(?:DEFENDER|FREELANDER|EVOQUE|RANGE\s+ROVER(?:\s+(?:EVOQUE|SPORT?))?)$',re.I)
+_AV32_AMC_JEEP=re.compile(r'^(?:JEEP\s+)?(?:CJ[- ]?[57]|C7J|CHIEF\s+CHEROKEE|GRAND\s+CHEROKEE|(?:LAREDO\s+)?CJ7|WAGONEER|YJ\s+WRANGLER)$',re.I)
+_AV32_AMC_CAR=re.compile(r'^(?:EAGLE|PACER|SPIRIT)$',re.I)
+def _av32_group_marque(source_maker,display_name,raw_model):
+    key=str(source_maker).casefold()
+    label=_av14_key(display_name)
+    raw=' '.join(str(raw_model or '').strip().upper().split())
+    if key in _AV32_DC_KEYS and label==_av14_key('디에이아이엠엘이아르씨에이치아르와이에스엘이아르'):
+        raw=re.sub(r'^DAIMLERCHRYSLER\s+','',raw)
+        if _AV32_DC_MB.fullmatch(raw):return 'mercedesbenz'
+        if _AV32_DC_CHRYSLER.fullmatch(raw):return 'chrysler'
+        if _AV32_DC_JEEP.fullmatch(raw):return 'jeep'
+        if raw in ('DODGE CHARGER SRT 8','DODGE DURANGO'):return 'dodge'
+    if key=='raw-48d12c6d4f8af069' and label==_av14_key('재그아 랜드 로버 리미티드'):
+        if _AV32_JLR_JAG.fullmatch(raw):return 'jaguar'
+        if _AV32_JLR_LR.fullmatch(raw):return 'landrover'
+    if key=='raw-9e70ced7c4640c3b' and label==_av14_key('에이엠시 지프'):
+        if _AV32_AMC_JEEP.fullmatch(raw):return 'jeep'
+        if _AV32_AMC_CAR.fullmatch(raw):return 'amc'
+    return None
+_AV32_PRE_CHOOSE=_av14_choose_brand
+def _av14_choose_brand(source_maker,display_name,raw_model,model_ko):
+    prior=_AV32_PRE_CHOOSE(source_maker,display_name,raw_model,model_ko)
+    if prior:return prior
+    return _av32_group_marque(source_maker,display_name,raw_model)
+_AV_V9_IDENTITY_VERSION += '-corporate-marque-recovery-r32'
+
+# R33: source-scoped civilian model matches based on completed audit 16022166048.
+# Do not infer country from registration country, or convert all Daimler
+# observations (including ambiguous model codes) into the British marque.
+_AV33_BRANDS={
+    'daimler':('GB','다임러','Daimler'),
+    'austin':('GB','오스틴','Austin'),
+    'austinhealey':('GB','오스틴 힐리','Austin-Healey'),
+    'morris':('GB','모리스','Morris'),
+    'riley':('GB','라일리','Riley'),
+    'wolseley':('GB','울즐리','Wolseley'),
+    'vandenplas':('GB','밴덴 플라스','Vanden Plas'),
+    'saleen':('US','살린','Saleen'),
+    'spartan':('GB','스파르탄','Spartan Cars'),
+    'bond':('GB','본드','Bond Cars'),
+    'quantum':('GB','퀀텀','Quantum Sports Cars'),
+    'accessmotor':('TW','액세스 모터','Access Motor'),
+}
+for _brand,(_country,_ko,_en) in _AV33_BRANDS.items():
+    _AV_KNOWN_BRANDS.setdefault(_brand,_country)
+    _AV_MAKER_NAMES.setdefault(_brand,_ko)
+    _AV_DISPLAY_BRANDS.setdefault(_brand,_ko)
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_en),set()).add(_brand)
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_ko),set()).add(_brand)
+# No global ambiguous aliases for Daimler, Spartan, Quantum or Bond.
+_AV33_DAIMLER=re.compile(r'\b(?:DOUBLE[ -]SIX|SOVEREIGN|DS\s*420|MAJESTIC\s+MAJOR|SP\s*250|CONQUEST|CONSORT|ONE[ -]O[ -]FOUR|DK\s*400|DB\s*18|CENTURY|SUPER\s+(?:V\s*)?8)\b',re.I)
+_AV33_BMC=(
+    (re.compile(r'^AUSTIN[- ]HEALEY\s+',re.I),'austinhealey'),
+    (re.compile(r'^(?:AUSTIN|오스틴)\s+',re.I),'austin'),
+    (re.compile(r'^(?:MORRIS|모리스)\s+',re.I),'morris'),
+    (re.compile(r'^RILEY\s+',re.I),'riley'),
+    (re.compile(r'^WOLSELEY\s+',re.I),'wolseley'),
+    (re.compile(r'^VANDEN\s+PLAS\s+',re.I),'vandenplas'),
+)
+_AV33_MODEL_RULES={
+    ('raw-c94d0493a9044cd3',_av14_key('에스에이엘이이엔')):('saleen',re.compile(r'^SALEEN\s+S7(?:TT)?\b',re.I)),
+    ('raw-7bdab85f3a7e250b',_av14_key('스파르턴')):('spartan',re.compile(r'^(?:SPARTAN\s+(?:MK|2\.0)|MK\s*2\b|MK\s*2000\b|TREKA$|CORTINA 1600 BASE$)',re.I)),
+    ('raw-1d2bba5d0b809383',_av14_key('반드')):('bond',re.compile(r'^(?:250G|875|EQUIPE.*|EQUIPPE.*|BOND EQUIPR|BUG(?: 700(?: E)?)?|MINICAR)$',re.I)),
+    ('raw-56c3e9bf26c90251',_av14_key('크안텀')):('quantum',re.compile(r'^(?:QUANTUM\b|2\+2(?: CONVERTIBLE)?$|CONVERTIBLE 2(?:\+| PLUS )2$|EXTREME$|SALOON$)',re.I)),
+    ('raw-0f12541afcce175f',_av14_key('애크세스')):('accessmotor',re.compile(r'^(?:AMX\s*\d|AX\s*\d|BR\s*\d|SP\s*\d|SHADE\s+200)',re.I)),
+}
+# https://www.jaguarheritage.com/vehicle-collection/
+# https://www.jaguarheritage.com/vehicle-collection/1992-daimler-ds420-limousine/
+# https://britishcarcouncil.ca/b-m-c/
+# https://www.saleen.com/models/s7
+# https://www.spartan-oc.co.uk/about/the-cars
+# https://www.bondownersclub.co.uk/bond-vehicles
+# https://www.quantumowners.club/index.php/qoc-cars1
+# https://www.taiwantrade.com/products/detail.html?productid=327053
+def _av33_recover(source_maker,display_name,raw_model):
+    pair=(str(source_maker).casefold(),_av14_key(display_name))
+    raw=' '.join(str(raw_model or '').strip().split())
+    if pair==('raw-cf893fc7f66611f4',_av14_key('데임러')):
+        if re.search(r'\b(?:JAGUAR|MERCEDES|BENZ)\b',raw,re.I):return None
+        if _AV33_DAIMLER.search(raw):return 'daimler'
+    elif pair==('raw-bb714db371600102',_av14_key('브리티시 모터 코퍼레이션')):
+        if raw.casefold()=='austin champ':return None
+        for pattern,brand in _AV33_BMC:
+            if pattern.match(raw):return brand
+    else:
+        hit=_AV33_MODEL_RULES.get(pair)
+        if hit and hit[1].match(raw):return hit[0]
+    return None
+_AV33_PRE_GROUP=_av32_group_marque
+def _av32_group_marque(source_maker,display_name,raw_model):
+    return (_AV33_PRE_GROUP(source_maker,display_name,raw_model)
+            or _av33_recover(source_maker,display_name,raw_model))
+_AV_V9_IDENTITY_VERSION += '-source-scoped-marque-recovery-r33'
