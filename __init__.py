@@ -44,7 +44,12 @@ def run():
         return
 
     _navigation(page)
-    if page in (WORKSHOP, DRIVE):
+    if page == DRIVE:
+        from .drive_deploy import REPOSITORY, driving_html
+        from stock_drive import show
+
+        show(REPOSITORY, driving_html)
+    elif page == WORKSHOP:
         from . import workshop
 
         workshop.show(page)

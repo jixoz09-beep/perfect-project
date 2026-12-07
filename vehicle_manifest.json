@@ -262,7 +262,7 @@
           -0.835
         ],
         "radius": 0.3645,
-        "front": false
+        "front": true
       },
       {
         "position": [
@@ -271,7 +271,7 @@
           0.835
         ],
         "radius": 0.3645,
-        "front": false
+        "front": true
       },
       {
         "position": [
@@ -311,7 +311,7 @@
           -0.825
         ],
         "radius": 0.375,
-        "front": false
+        "front": true
       },
       {
         "position": [
@@ -320,7 +320,7 @@
           0.825
         ],
         "radius": 0.375,
-        "front": false
+        "front": true
       },
       {
         "position": [
