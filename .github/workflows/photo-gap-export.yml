@@ -8,7 +8,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       AUTOVERSE_BUILD_LOCAL: '1'
     steps:
@@ -56,37 +56,66 @@ jobs:
                   if photo_registry._DIGEST.fullmatch(d) and photo_registry._PACK.fullmatch(p['pack']) and all(photo_registry._valid_url(p[k]) for k in ('page','license_url')) and photo_registry._read_photo(root/'verified_vehicle_photos',p['pack'],d):
                       valid.add(d)
               except Exception: pass
+          detail_cache={}
           def status(r):
               y=str(r.get('year'));vid=r.get('vehicle_id','');g=r.get('av_group','')
               d=idx.get('vehicles',{}).get(vid+':'+y) or idx.get('groups',{}).get(g+':'+y)
               if not d:
                   ds={idx['research'][k] for k in r.get('photo_research_ids',{}).get(y,()) if k in idx['research']}
                   if len(ds)==1:d=next(iter(ds))
-              if d:return ('verified' if d in valid else 'invalid_registry',d)
+              if d in valid:return ('verified',d)
               if timeline_rules.photo_for(r):return ('timeline','')
               if not (r.get('research_provisional') or r.get('verified_timeline')):
                   try:
                       if legacy._card_photo(r):return ('legacy','')
                   except Exception:return ('legacy_error','')
-              return ('not_on_card','')
+                  if vid not in detail_cache:
+                      try:
+                          detail_cache[vid]=next((location for p in ic.load_details(vid).get('photos',[]) if isinstance(p,dict) and (location:=ic.photo_location(p))),None)
+                      except Exception as e:
+                          detail_cache[vid]='ERROR:'+type(e).__name__
+                  loc=detail_cache[vid]
+                  if loc:
+                      return ('detail_error' if loc.startswith('ERROR:') else 'detail_link',loc)
+              return ('invalid_registry',d) if d else ('not_on_card','')
           fields=['vehicle_id','av_group','maker_key','maker_ko','model_ko','raw_model','origin_code','av_root','kept_gen','kept_face','av_body','body_label','version_label','year','first_year','last_year','year_kind','source_kind','scope','verified_timeline','research_provisional','gap_scope','documented_years','annual_sale_id']
           counts=collections.Counter()
+          # Export actual card identity and photo lookup for every source-year and unknown-year card.
+          def write_rows(w,rows,scope):
+              for r in rows:
+                  st,d=status(r)
+                  w.writerow([r.get(k,'') for k in fields]+[st,d])
+                  counts[scope+':'+st]+=1
           with (out/'annual.tsv').open('w',encoding='utf-8',newline='') as f:
               w=csv.writer(f,delimiter='\t');w.writerow(fields+['photo_status','digest'])
               for y in range(2026,1768,-1):
                   rows=ic.annual_records('',y,False)
-                  for r in rows:
-                      st,d=status(r);w.writerow([r.get(k,'') for k in fields]+[st,d]);counts[str(y)+':'+st]+=1
+                  write_rows(w,rows,'annual:'+str(y))
                   if y%10==0 or y==2026: print('annual',y,len(rows),flush=True)
           with (out/'source_cards.tsv').open('w',encoding='utf-8',newline='') as f:
-              w=csv.writer(f,delimiter='\t');w.writerow(fields)
-              for r in ic.search('',None,None,None,False,False,1,None)['rows']:
-                  w.writerow([r.get(k,'') for k in fields])
-          with c.connection() as db, (out/'source_year_identity.tsv').open('w',encoding='utf-8',newline='') as f:
-              w=csv.writer(f,delimiter='\t')
-              w.writerow(['vehicle_id','year','year_kind','group_id','brand','root','body','generation','facelift'])
-              w.writerows(db.execute('SELECT v.vehicle_id,v.year,v.year_kind,k.group_id,k.brand,k.root,k.body,k.gen,k.face FROM vehicles v JOIN av_idx.vehicle_keys k ON k.vehicle_id=v.vehicle_id'))
-          (out/'summary.json').write_text(json.dumps({'annual':dict(counts),'registry_valid':len(valid),'registry_total':len(idx['photos'])},ensure_ascii=False))
+              w=csv.writer(f,delimiter='\t');w.writerow(fields+['photo_status','digest'])
+              rows=ic.search('',None,None,None,False,False,1,None)['rows']
+              write_rows(w,rows,'source_all')
+              print('source_all',len(rows),flush=True)
+          with c.connection() as db:
+              years=[r[0] for r in db.execute('SELECT DISTINCT year FROM vehicles WHERE year IS NOT NULL ORDER BY year DESC')]
+              with (out/'source_year_identity.tsv').open('w',encoding='utf-8',newline='') as f:
+                  w=csv.writer(f,delimiter='\t')
+                  w.writerow(['vehicle_id','year','year_kind','group_id','brand','root','body','generation','facelift'])
+                  w.writerows(db.execute('SELECT v.vehicle_id,v.year,v.year_kind,k.group_id,k.brand,k.root,k.body,k.gen,k.face FROM vehicles v JOIN av_idx.vehicle_keys k ON k.vehicle_id=v.vehicle_id'))
+          with (out/'source_year_cards.tsv').open('w',encoding='utf-8',newline='') as f:
+              w=csv.writer(f,delimiter='\t');w.writerow(fields+['photo_status','digest'])
+              for y in sorted(set(years)|set(range(1769,2027)),reverse=True):
+                  rows=ic.search('',y,None,None,False,False,1,None)['rows']
+                  write_rows(w,rows,'source:'+str(y))
+                  if y%10==0 or y==2026: print('source',y,len(rows),flush=True)
+              rows=ic.search('',None,None,None,False,True,1,None)['rows']
+              write_rows(w,rows,'source:unknown')
+          with (out/'release_cards.tsv').open('w',encoding='utf-8',newline='') as f:
+              w=csv.writer(f,delimiter='\t');w.writerow(fields+['photo_status','digest'])
+              write_rows(w,c._sale_cards().values(),'sale_release')
+          (out/'registry_keys.json').write_text(json.dumps({k:{x:d for x,d in idx.get(k,{}).items() if d in valid} for k in ('vehicles','groups','research')},ensure_ascii=False))
+          (out/'summary.json').write_text(json.dumps({'status':dict(counts),'registry_valid':len(valid),'registry_total':len(idx['photos'])},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
