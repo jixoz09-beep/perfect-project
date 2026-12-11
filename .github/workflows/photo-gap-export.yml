@@ -1,0 +1,96 @@
+name: Read-only photo coverage export
+on:
+  push:
+    branches: [audit/photo-gap-export-20261211]
+    paths: ['.github/workflows/photo-gap-export.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      AUTOVERSE_BUILD_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Export catalog and photo matches
+        shell: bash
+        run: |
+          mkdir -p .audit_stage/catalog_data .audit_stage/photos photo-gap-export
+          cp catalog.py .audit_stage/catalog.py
+          cp maker_evidence.zlib sale_evidence.zlib .audit_stage/catalog_data/
+          cp vehicles.zip years.json .audit_stage/photos/
+          python - <<'PY'
+          import ast, base64, csv, gzip, io, importlib.util, json, sys, collections
+          from pathlib import Path
+          from zipfile import ZipFile
+          import research_catalog, timeline_rules, photo_registry
+          root=Path.cwd()
+          out=root/'photo-gap-export'
+          stage=root/'.audit_stage'
+          def load(name,path):
+              spec=importlib.util.spec_from_file_location(name,path)
+              m=importlib.util.module_from_spec(spec)
+              sys.modules[name]=m
+              spec.loader.exec_module(m)
+              return m
+          c=load('av_export_catalog',stage/'catalog.py')
+          ic=research_catalog.integrate(c,root)
+          if hasattr(ic,'_build'): ic._build()
+          for node in ast.parse((root/'autoverse_app.py').read_text()).body:
+              if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='_SUPPLEMENT' for t in node.targets):
+                  with ZipFile(io.BytesIO(base64.b64decode(ast.literal_eval(node.value)))) as z:
+                      (stage/'vehicle_photos.py').write_bytes(z.read('vehicle_photos.py'))
+                  break
+          legacy=load('av_export_legacy',stage/'vehicle_photos.py')
+          legacy.ROOT=root
+          legacy._photo_commons_fallback=lambda *_:None
+          with gzip.open(root/'verified_vehicle_photos/index.json.gz','rt',encoding='utf-8') as f: idx=json.load(f)
+          valid=set()
+          for d,p in idx['photos'].items():
+              try:
+                  if photo_registry._DIGEST.fullmatch(d) and photo_registry._PACK.fullmatch(p['pack']) and all(photo_registry._valid_url(p[k]) for k in ('page','license_url')) and photo_registry._read_photo(root/'verified_vehicle_photos',p['pack'],d):
+                      valid.add(d)
+              except Exception: pass
+          def status(r):
+              y=str(r.get('year'));vid=r.get('vehicle_id','');g=r.get('av_group','')
+              d=idx.get('vehicles',{}).get(vid+':'+y) or idx.get('groups',{}).get(g+':'+y)
+              if not d:
+                  ds={idx['research'][k] for k in r.get('photo_research_ids',{}).get(y,()) if k in idx['research']}
+                  if len(ds)==1:d=next(iter(ds))
+              if d:return ('verified' if d in valid else 'invalid_registry',d)
+              if timeline_rules.photo_for(r):return ('timeline','')
+              if not (r.get('research_provisional') or r.get('verified_timeline')):
+                  try:
+                      if legacy._card_photo(r):return ('legacy','')
+                  except Exception:return ('legacy_error','')
+              return ('not_on_card','')
+          fields=['vehicle_id','av_group','maker_key','maker_ko','model_ko','raw_model','origin_code','av_root','kept_gen','kept_face','av_body','body_label','version_label','year','first_year','last_year','year_kind','source_kind','scope','verified_timeline','research_provisional','gap_scope','documented_years','annual_sale_id']
+          counts=collections.Counter()
+          with (out/'annual.tsv').open('w',encoding='utf-8',newline='') as f:
+              w=csv.writer(f,delimiter='\t');w.writerow(fields+['photo_status','digest'])
+              for y in range(2026,1768,-1):
+                  rows=ic.annual_records('',y,False)
+                  for r in rows:
+                      st,d=status(r);w.writerow([r.get(k,'') for k in fields]+[st,d]);counts[str(y)+':'+st]+=1
+                  if y%10==0 or y==2026: print('annual',y,len(rows),flush=True)
+          with (out/'source_cards.tsv').open('w',encoding='utf-8',newline='') as f:
+              w=csv.writer(f,delimiter='\t');w.writerow(fields)
+              for r in ic.search('',None,None,None,False,False,1,None)['rows']:
+                  w.writerow([r.get(k,'') for k in fields])
+          with c.connection() as db, (out/'source_year_identity.tsv').open('w',encoding='utf-8',newline='') as f:
+              w=csv.writer(f,delimiter='\t')
+              w.writerow(['vehicle_id','year','year_kind','group_id','brand','root','body','generation','facelift'])
+              w.writerows(db.execute('SELECT v.vehicle_id,v.year,v.year_kind,k.group_id,k.brand,k.root,k.body,k.gen,k.face FROM vehicles v JOIN av_idx.vehicle_keys k ON k.vehicle_id=v.vehicle_id'))
+          (out/'summary.json').write_text(json.dumps({'annual':dict(counts),'registry_valid':len(valid),'registry_total':len(idx['photos'])},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-gap-export
+          path: photo-gap-export/
+          if-no-files-found: error
