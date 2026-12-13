@@ -6559,3 +6559,245 @@ def _av32_group_marque(source_maker,display_name,raw_model):
     return (_AV33_PRE_GROUP(source_maker,display_name,raw_model)
             or _av33_recover(source_maker,display_name,raw_model))
 _AV_V9_IDENTITY_VERSION += '-source-scoped-marque-recovery-r33'
+
+# Wagoneer S is a separate Jeep nameplate, not the S trim of Wagoneer.
+# Match the full name at the start so Grand Wagoneer and unrelated suffixes
+# cannot be merged with it. Rebuild the persistent identity index on deploy.
+_AV_WAGONEER_S = re.compile(
+    r'^\s*(?:(?:jeep|지프)\s+)?(?:wagoneer\s*[- ]?s(?=$|[\s(,./·_-])|'
+    r'(?:왜고니어|웨고니어|애거니)\s*(?:s|에스)(?=$|[\s(,./·_-]))', re.I)
+_AV_WAGONEER_S_PRE_ROOT = _av_global_root
+@functools.lru_cache(maxsize=2048)
+def _av_global_root(maker, raw, ko, year=None):
+    brand = _av_canonical_brand_year(maker, raw, ko, year)
+    if brand == 'jeep' and any(_AV_WAGONEER_S.match(str(s or '')) for s in (raw, ko)):
+        return 'wagoneers'
+    return _AV_WAGONEER_S_PRE_ROOT(maker, raw, ko, year)
+
+_AV_PROTECTED_ROOTS.add(('jeep', 'wagoneers'))
+_AV_V10_LABELS[('jeep', 'wagoneers')] = '왜고니어 S'
+_AV19_LABELS[('jeep', 'wagoneers')] = '왜고니어 S'
+for _alias in ('Wagoneer S', '왜고니어 S', '웨고니어 S', '애거니 에스'):
+    _AV_V10_ALIASES[('jeep', _av_v10_token(_alias))] = 'wagoneers'
+    _AV19_DISPLAY_SEARCH_ONLY[('jeep', normalize(_alias))] = 'wagoneers'
+    for _maker_term in _maker_display_search_terms('jeep'):
+        _AV19_COMBINED_QUERY.setdefault(normalize(_maker_term + _alias), set()).add(('jeep', 'wagoneers'))
+_AV_V9_IDENTITY_VERSION += '-separate-wagoneer-s-r34'
+
+_AV_QID_MAKER_FIXES = (
+    ('Q124129272','lada','RU','AV-5FE79BE7F5F75092D406'),
+    ('Q101001390','genesis','KR','AV-76D78749DEEA32E50847'),
+    ('Q42293770','mercedesbenz','DE','AV-419E6FDF1FAB6D4727F6'),
+    ('Q18370336','chevrolet','US','AV-2274C162701E5C655C9E'),
+    ('Q138000308','mg','GB','AV-860162EAD0C39085946F'),
+    ('Q139798613','cadillac','US','AV-F0AB3E5EFA71A295BFDC'),
+    ('Q465966','citroen','FR','AV-BD41BD41EB38B9DF51A9'),
+    ('Q369305','mercury','US','AV-49545B6E1D5E4F2D4C2F'),
+    ('Q137324807','mercedesbenz','DE','AV-F768B6CCCA66AB07452F'),
+    ('Q19261198','baic','CN','AV-742D72E72BD42AFC0BC4'),
+    ('Q25383881','mercedesbenz','DE','AV-D57BA5A44253580AA443'),
+    ('Q50397004','lancia','IT','AV-6A57A12A0F8EFF85342D'),
+    ('Q50396744','renault','FR','AV-EF8350249BA79FD03CFE'),
+)
+
+# Deployed installations may use a prebuilt index rather than rebuilding it.
+# Derive a disk-backed index from it and split only explicitly named S records.
+_AV_WAGONEER_S_PRE_INDEX = _av_index_path_v4
+@_build_once
+def _av_index_path_v4():
+    source_index = _AV_WAGONEER_S_PRE_INDEX()
+    source_catalog = database_path()
+    stat = source_index.stat()
+    catalog_stat = source_catalog.stat()
+    fingerprint = hashlib.sha256(
+        (f'{source_index.resolve()}:{stat.st_size}:{stat.st_mtime_ns}:'
+         f'{source_catalog.resolve()}:{catalog_stat.st_size}:{catalog_stat.st_mtime_ns}:wagoneer-s-qid-dr-r39').encode()
+    ).hexdigest()[:24]
+    target = _database_cache_dir() / f'autoverse_wagoneer_s_{fingerprint}.sqlite'
+    if target.is_file():
+        return target
+    with tempfile.TemporaryDirectory(prefix='autoverse_wagoneer_', dir=_database_cache_dir()) as temporary:
+        output = Path(temporary) / 'index.sqlite'
+        shutil.copyfile(source_index, output)
+        with sqlite3.connect(output, uri=True) as db:
+            _configure_sqlite(db, 'main')
+            db.execute('ATTACH DATABASE ? AS source', (source_catalog.as_uri() + '?mode=ro&immutable=1',))
+            affected = set()
+            rows = db.execute(
+                "SELECT k.vehicle_id,k.group_id,n.raw_name,n.name_ko "
+                "FROM vehicle_keys k JOIN source.vehicles v ON v.vehicle_id=k.vehicle_id "
+                "JOIN source.models n ON n.model_id=v.model_id "
+                "WHERE k.brand='jeep' AND k.root != 'wagoneers'"
+            ).fetchall()
+            for vid, old_group, raw, ko in rows:
+                if not any(_AV_WAGONEER_S.match(str(s or '')) for s in (raw, ko)):
+                    continue
+                parts = json.loads(old_group)
+                if not isinstance(parts, list) or len(parts) != 5 or parts[0] != 'jeep':
+                    raise ValueError('Cannot safely split Wagoneer S group: ' + str(old_group))
+                parts[1] = 'wagoneers'
+                new_group = json.dumps(parts, ensure_ascii=False, separators=(',', ':'))
+                db.execute("UPDATE vehicle_keys SET root='wagoneers',group_id=? WHERE vehicle_id=?", (new_group, vid))
+                affected.update((old_group, new_group))
+            # Wikidata Q140798012 explicitly identifies the newly unveiled
+            # Mercedes-Benz GLA H248. Do not merge it into the older H247.
+            row = db.execute('SELECT group_id,body,gen,face FROM vehicle_keys WHERE vehicle_id=?',
+                             ('AV-A81975DF6A662CB60604',)).fetchone()
+            if row:
+                old_group, body, gen, face = row
+                new_group = json.dumps(['mercedesbenz','glah248',body,gen,face],
+                                       ensure_ascii=False,separators=(',', ':'))
+                db.execute("UPDATE vehicle_keys SET brand='mercedesbenz',origin='DE',root='glah248',group_id=? "
+                           'WHERE vehicle_id=?', (new_group,'AV-A81975DF6A662CB60604'))
+                affected.update((old_group,new_group))
+            # The source maker is DR Automobiles Groupe. In the previous index,
+            # inference based on the word EVO incorrectly assigned all of its
+            # records to Mitsubishi, including DR and ICH-X models.
+            dr_rows = db.execute(
+                "SELECT k.vehicle_id,k.group_id,k.root,k.body,k.gen,k.face "
+                "FROM vehicle_keys k JOIN source.vehicles v ON v.vehicle_id=k.vehicle_id "
+                "JOIN source.models n ON n.model_id=v.model_id "
+                "JOIN source.makers m ON m.maker_id=n.maker_id "
+                "WHERE (m.name_original='DR Automobiles Groupe' OR "
+                "(m.name_original='DR' AND UPPER(n.raw_name) LIKE 'DR%')) AND k.brand='mitsubishi'"
+            ).fetchall()
+            for vid, old_group, root, body, gen, face in dr_rows:
+                group = json.dumps(['drautomobiles',root,body,gen,face],ensure_ascii=False,separators=(',', ':'))
+                db.execute("UPDATE vehicle_keys SET brand='drautomobiles',origin='IT',group_id=? WHERE vehicle_id=?",
+                           (group,vid))
+                affected.update((old_group,group))
+            # Source-linked manufacturer or equivalence evidence for records
+            # whose Wikidata item did not have a label in any language.
+            maker_fixes = list(_AV_QID_MAKER_FIXES)
+            maker_fixes.extend((qid,item['brand'],item['origin'],item['vehicle_id'])
+                               for qid,item in _av_qid_source_labels().items()
+                               if item.get('evidence') == 'wikidata-manufacturer-exact-match')
+            for qid, brand, origin, vid in maker_fixes:
+                root=qid.lower()
+                existing = db.execute('SELECT k.group_id,k.body,k.gen,k.face FROM vehicle_keys k '
+                                      'JOIN source.vehicles v ON v.vehicle_id=k.vehicle_id '
+                                      'JOIN source.models n ON n.model_id=v.model_id '
+                                      'WHERE k.vehicle_id=? AND n.raw_name=?',(vid,qid)).fetchone()
+                if existing:
+                    old_group, body, gen, face = existing
+                    group=json.dumps([brand,root,body,gen,face],ensure_ascii=False,separators=(',',':'))
+                    db.execute('UPDATE vehicle_keys SET brand=?,origin=?,root=?,group_id=? WHERE vehicle_id=?',
+                               (brand,origin,root,group,vid))
+                    affected.update((old_group,group))
+            # The source's 2005 claim conflicts with the 2003 debut of the
+            # Fulvia concept named in its earlier source revision.
+            db.execute('UPDATE vehicle_keys SET year=? WHERE vehicle_id=?',
+                       (2003,'AV-6A57A12A0F8EFF85342D'))
+            for group in affected:
+                db.execute('DELETE FROM cards WHERE group_id=?', (group,))
+                db.execute('INSERT INTO cards SELECT group_id,MIN(year),MAX(year),COUNT(DISTINCT year),COUNT(*) '
+                           'FROM vehicle_keys WHERE group_id=? GROUP BY group_id', (group,))
+            db.commit()
+        os.replace(output, target)
+    return target
+
+# Correct the exact source identifier in a derived database; the original
+# database and the stable vehicle ID remain untouched.
+_AV_Q140798012_PRE_DATABASE = database_path
+
+def _av_qid_source_path():
+    candidate = ROOT / 'qid_source_labels.json'
+    return candidate if candidate.is_file() else Path(__file__).resolve().parent / 'qid_source_labels.json'
+
+@functools.lru_cache(maxsize=1)
+def _av_qid_source_labels():
+    path = _av_qid_source_path()
+    if not path.is_file():
+        return {}
+    with path.open(encoding='utf-8') as data:
+        return json.load(data)
+
+@_build_once
+def database_path():
+    source = _AV_Q140798012_PRE_DATABASE()
+    stat = source.stat()
+    label_path = _av_qid_source_path()
+    label_hash = hashlib.sha256(label_path.read_bytes()).hexdigest() if label_path.is_file() else 'none'
+    fingerprint = hashlib.sha256(
+        f'{source.resolve()}:{stat.st_size}:{stat.st_mtime_ns}:{label_hash}:qid-gla-dr-bulk-r4'.encode()
+    ).hexdigest()[:24]
+    target = _database_cache_dir() / f'autoverse_qid_{fingerprint}.sqlite'
+    if target.is_file():
+        return target
+    with tempfile.TemporaryDirectory(prefix='autoverse_qid_',dir=_database_cache_dir()) as temporary:
+        output = Path(temporary)/'catalog.sqlite'
+        shutil.copyfile(source,output)
+        with sqlite3.connect(output) as db:
+            _configure_sqlite(db,'main')
+            # One scan and batched updates; never scan the 280k-model table once
+            # per label in the memory-constrained hosted process.
+            labels = _av_qid_source_labels()
+            records = db.execute("SELECT model_id,raw_name,search_text FROM models WHERE raw_name GLOB 'Q[0-9]*'").fetchall()
+            counts = {}
+            for _, raw, _ in records:
+                counts[raw] = counts.get(raw,0) + 1
+            updates = [(labels[raw]['label'], str(search or '')+'|'+normalize(labels[raw]['label']), model_id)
+                       for model_id, raw, search in records if raw in labels and counts[raw] == 1]
+            db.executemany('UPDATE models SET name_ko=?,search_text=? WHERE model_id=?',updates)
+            maker = db.execute("SELECT maker_id FROM makers WHERE maker_key='mercedesbenz'").fetchone()
+            model = db.execute("SELECT model_id FROM models WHERE raw_name='Q140798012'").fetchall()
+            if maker and len(model)==1:
+                db.execute('UPDATE models SET maker_id=?,name_ko=?,search_text=?,initials=? WHERE model_id=?',
+                           (maker[0],'GLA (H248)',normalize('GLA H248 Mercedes Benz 메르세데스 벤츠 Q140798012'),'',model[0][0]))
+                cols={r[1] for r in db.execute('PRAGMA table_info(vehicles)')}
+                if 'origin_override' in cols:
+                    db.execute('UPDATE vehicles SET origin_override=? WHERE vehicle_id=?',
+                               ('DE','AV-A81975DF6A662CB60604'))
+            dr_labels = {'Q107357059':'EVO 3', 'Q115668517':'DR 7.0',
+                         'Q122780476':'ICH-X K2', 'Q133828814':'EVO 6 (2024)',
+                         'Q133829013':'EVO Cross 4', 'Q56316148':'DR 2',
+                         'Q96337308':'DR F35'}
+            for qid, label in dr_labels.items():
+                rows = db.execute('SELECT n.model_id,n.search_text FROM models n '
+                                  'JOIN makers m ON m.maker_id=n.maker_id '
+                                  'WHERE n.raw_name=? AND m.name_original=?',
+                                  (qid,'DR Automobiles Groupe')).fetchall()
+                if len(rows)==1:
+                    db.execute('UPDATE models SET name_ko=?,search_text=? WHERE model_id=?',
+                               (label,str(rows[0][1] or '')+'|'+normalize(label),rows[0][0]))
+            maker_fixes = list(_AV_QID_MAKER_FIXES)
+            maker_fixes.extend((qid,item['brand'],item['origin'],item['vehicle_id'])
+                               for qid,item in _av_qid_source_labels().items()
+                               if item.get('evidence') == 'wikidata-manufacturer-exact-match')
+            for qid, brand, origin, vid in maker_fixes:
+                maker = db.execute('SELECT maker_id FROM makers WHERE maker_key=?',(brand,)).fetchone()
+                if maker:
+                    db.execute('UPDATE models SET maker_id=? WHERE raw_name=? AND model_id IN '
+                               '(SELECT model_id FROM vehicles WHERE vehicle_id=?)',(maker[0],qid,vid))
+                    db.execute('UPDATE vehicles SET origin_override=? WHERE vehicle_id=?',(origin,vid))
+            db.execute("UPDATE vehicles SET year=2003,year_kind='introduction',year_label_ko='2003년 콘셉트카 공개' "
+                       "WHERE vehicle_id='AV-6A57A12A0F8EFF85342D'")
+            db.commit()
+        os.replace(output,target)
+    return target
+
+_AV_V10_LABELS[('mercedesbenz','glah248')] = 'GLA (H248)'
+_AV19_LABELS[('mercedesbenz','glah248')] = 'GLA (H248)'
+
+# Show the sourced manufacturer group and retain its country and search alias.
+_AV_KNOWN_BRANDS['drautomobiles'] = 'IT'
+_AV_MAKER_NAMES['drautomobiles'] = 'DR Automobiles Groupe'
+_AV_DISPLAY_BRANDS['drautomobiles'] = 'DR Automobiles Groupe'
+for _alias in ('drautomobiles','drautomobilesgroupe','디알오토모빌','디아르오터모빌즈그루프'):
+    _AV19_BRAND_KEYS[_alias] = 'drautomobiles'
+    _AV_PRESENTATION_BRAND_QUERY.setdefault(normalize(_alias),set()).add('drautomobiles')
+
+_AV_DR_QID_LABELS = {'Q107357059':'EVO 3', 'Q115668517':'DR 7.0',
+                     'Q122780476':'ICH-X K2', 'Q133828814':'EVO 6 (2024)',
+                     'Q133829013':'EVO Cross 4', 'Q56316148':'DR 2',
+                     'Q96337308':'DR F35'}
+_AV_PRE_DR_MODEL_LABEL = normalize_catalog_model
+def normalize_catalog_model(brand,root,label,raw='',maker=''):
+    qid = str(raw or root or '').upper()
+    if brand == 'drautomobiles' and qid in _AV_DR_QID_LABELS:
+        return _AV_DR_QID_LABELS[qid]
+    item = _av_qid_source_labels().get(qid)
+    if item and brand == item.get('brand'):
+        return item['label']
+    return _AV_PRE_DR_MODEL_LABEL(brand,root,label,raw,maker)
+
