@@ -6719,7 +6719,8 @@ _AV_DR_QID_LABELS = {'Q107357059':'EVO 3', 'Q115668517':'DR 7.0',
                      'Q96337308':'DR F35'}
 _AV_PRE_DR_MODEL_LABEL = normalize_catalog_model
 def normalize_catalog_model(brand,root,label,raw='',maker=''):
-    if brand == 'drautomobiles' and raw in _AV_DR_QID_LABELS:
-        return _AV_DR_QID_LABELS[raw]
+    qid = str(raw or root or '').upper()
+    if brand == 'drautomobiles' and qid in _AV_DR_QID_LABELS:
+        return _AV_DR_QID_LABELS[qid]
     return _AV_PRE_DR_MODEL_LABEL(brand,root,label,raw,maker)
 
